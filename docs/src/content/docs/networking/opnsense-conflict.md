@@ -34,7 +34,7 @@ videos:
     start: 2755
     title: "Traefik 3 guide: Traefik waits for the DNS records to propagate during staging"
     note: "Manual Docker Compose setup. Deployrr does these steps for you; use it to understand what happens."
-last_reviewed: 2026-11-20
+last_reviewed: 2026-12-12
 status: current
 old_paths: ["/networking/opnsense-conflict"]
 sources:
@@ -93,13 +93,17 @@ Keep the redirect for the rest of your network. Only the server that runs Traefi
 
    ![OPNsense Edit Rule dialog for a Destination NAT rule on the CommonDNS interface: TCP/UDP over IPv4, inverted destination CommonDNS network on port 53, redirected to 127.0.0.1 port 5353](../../../assets/networking/opnsense-dns-redirect-rule.png)
 
-   In this example, the redirect target is Unbound on `127.0.0.1` port `5353`.
+   In this example, the redirect target is Unbound on `127.0.0.1` port `5353`. On a stock OPNsense, where Unbound is the only resolver, the port is `53`.
+
+   :::tip
+   If you run AdGuard Home (or another ad blocker) in front of Unbound, point the redirect at the ad blocker's port, not Unbound's. Otherwise devices that are redirected skip your ad blocker. The setup in this screenshot had that mistake; the next screenshot shows it fixed.
+   :::
 
 3. Open that rule. The source settings are under **Source (advanced)**, which is closed by default (as in the screenshot). Open it, tick **Invert Source** and set **Source Address** to the alias from step 1. Leave **Source Port** at `any`. The source then shows as `! dns_bypass_hosts` (with your alias name). This means "every device except the Docker host". Leave the inverted destination as it is.
 
-   ![OPNsense Edit Rule dialog for the same Destination NAT rule with Source (advanced) open: Invert Source ticked, Source Address dns_bypass_hosts, Source Port any, and the inverted CommonDNS network destination on port 53 unchanged](../../../assets/networking/opnsense-dns-redirect-rule-bypass.png)
+   ![OPNsense Edit Rule dialog for the same Destination NAT rule with Source (advanced) open: Invert Source ticked, Source Address dns_bypass_hosts, Source Port any, the inverted CommonDNS network destination on port 53 unchanged, and the redirect target 127.0.0.1 port 53](../../../assets/networking/opnsense-dns-redirect-rule-bypass.png)
 
-   This screenshot has **advanced mode** switched on, so it shows a few more fields (such as **Sequence** and **NAT Reflection**). You don't need to change them.
+   This screenshot has **advanced mode** switched on, so it shows a few more fields (such as **Sequence** and **NAT Reflection**). You don't need to change them. It was taken after the example setup was changed to redirect to AdGuard Home on `127.0.0.1` port `53` instead of Unbound on `5353`. That change is not part of the Traefik fix. For the fix, only the source settings change.
 
 4. Save the rule, then select **Apply**.
 5. Run the staging step again (see [Try staging again](#try-staging-again)).
