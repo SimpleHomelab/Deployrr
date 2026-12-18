@@ -108,7 +108,7 @@ Use this list to choose.
 - It keeps the app's own data in its `appdata` folder. It overwrites the config files Deployrr ships for that app, for example Dashy's `conf.yml` or Mosquitto's `mosquitto.conf` and `passwd`.
 - It keeps an existing Traefik rules file, including its old port.
 - It keeps values Deployrr generated in `.env`. A password the install asks you for is replaced by what you enter. The default shown is a new random one, so type your old password to keep it.
-- Some apps' generated secret files can get new values. Back up `appdata` and `secrets` first. See [Reinstall an app and keep its data](/using-deployrr/reinstall-app/) and [Back up and restore your Docker folder](/using-deployrr/backups/).
+- It keeps the secret files Deployrr made without asking, such as a database password. You see "Keeping existing secret: NAME" for each one. Back up `appdata` and `secrets` first anyway. See [Reinstall an app and keep its data](/using-deployrr/reinstall-app/) and [Back up and restore your Docker folder](/using-deployrr/backups/).
 - It replaces the app's compose file with the default one.
 - It asks the install questions again, such as the port, and writes your answers to `.env`.
 - It moves the app to a new port. The port question treats the app's current port as taken and suggests the next free one. Typing the current port shows **Port In Use**, and the suggestion is used. Afterwards, put the new port in the app's rules file if it is behind Traefik, or change the port back in `.env` and use **Recreate**.

@@ -6,7 +6,7 @@ tags:
   - compose
   - backups
   - traefik
-applies_to: v6.0.42+
+applies_to: v6.0.43+
 related:
   - using-deployrr/stack-manager
   - using-deployrr/backups
@@ -19,7 +19,7 @@ videos:
     start: 1949
     title: "Deployrr 5 walkthrough: delete an app with Stack Manager and install it again"
     note: "Shows Deployrr v5. Menus and steps differ in v6."
-last_reviewed: 2026-11-13
+last_reviewed: 2026-12-18
 status: current
 old_paths: ["/apps/reinstall-app"]
 sources: []
@@ -114,7 +114,7 @@ For context, the other actions in this box are below. See [Install and manage ap
 Core apps such as Traefik are not in the Manage Apps list. They have their own menus.
 
 :::note
-**Remove** in Manage Apps asks "Remove app data as well?". It is a separate path from Stack Manager **Delete**. To remove an app and reuse its data later, use the Safe delete below.
+**Remove** in Manage Apps asks "Remove app data as well?". It is a separate path from Stack Manager **Delete**. Answering **No** keeps the app's `appdata` folder, its secrets and its `.env` values, so you can install it again later and keep its data. The Safe delete below does the same but removes the app's `.env` values, except the copy of a password some apps keep there. The install then starts with fresh settings such as the port.
 :::
 
 ## What a reinstall keeps and what it resets
@@ -143,7 +143,7 @@ Use this to start the app clean and keep its data.
 8. Answer the install questions again.
 9. Open the app and check that your data is there.
 
-Both **Safe** and **Full** delete remove the app's compose file, its `.env` settings, its Traefik rules file and its Dashboard entry. Only **Full** deletes the `appdata` folder, secrets and unused Docker volumes. Never pick **Full** if you want to reuse the data.
+Both **Safe** and **Full** delete remove the app's compose file, its `.env` settings, its Traefik rules file and its Dashboard entry. Only **Full** deletes the `appdata` folder, secrets and the app's own Docker volumes. Never pick **Full** if you want to reuse the data.
 
 Because the rules file is gone, the install makes a new one.
 

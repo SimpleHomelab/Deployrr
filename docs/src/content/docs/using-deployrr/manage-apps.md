@@ -6,7 +6,7 @@ tags:
   - docker
   - logs
   - compose
-applies_to: v6.0.42+
+applies_to: v6.0.43+
 related:
   - using-deployrr/reinstall-app
   - using-deployrr/stack-manager
@@ -29,7 +29,7 @@ videos:
     start: 1954
     title: "Deployrr 5 walkthrough: Stack Manager Safe and Full delete"
     note: "Shows Deployrr v5. Menus and steps differ in v6."
-last_reviewed: 2026-11-14
+last_reviewed: 2026-12-18
 status: current
 old_paths: ["/apps/manage-apps"]
 sources: []
@@ -105,6 +105,7 @@ A reinstall asks every question again, but it doesn't always reuse your old answ
 
 - The app gets a new port. The port box treats the app's current port as taken, so it suggests the next free one. If you type the current port, you see **Port In Use** and Deployrr uses the suggestion. After the reinstall, open the app at the new port. If the app is behind Traefik, put the new port in its rules file, as in [Change the port of an installed app](/docker/port-already-in-use/#fix-b-change-the-port-of-an-installed-app). To keep the old port instead, change it back in `.env` and recreate the app.
 - The password box suggests a new password. Choosing **OK** with the suggestion, or leaving the box empty, saves the new one. Type your old password to keep it.
+- Passwords and keys that Deployrr made for the app without asking, such as a database password, are kept. You see "Keeping existing secret: NAME" for each one. To get a new one on purpose, delete that file in the `secrets` folder of your Docker folder before you reinstall.
 - An existing Traefik rules file stays as it is, so new subdomain, login and exposure answers don't reach Traefik. See [Change login or exposure](/using-deployrr/reinstall-app/#change-login-or-exposure).
 
 :::note
@@ -154,7 +155,7 @@ The actions you see depend on the status:
 
 ### Start, Stop and Restart
 
-Each one shows a title such as "Starting APP", then one step, then a result:
+Each one shows a title such as "Starting APP", then one step, then Docker's own output, then a result:
 
 | Action | Success message | Failure message |
 | --- | --- | --- |
@@ -162,7 +163,7 @@ Each one shows a title such as "Starting APP", then one step, then a result:
 | **Stop** | "APP stopped successfully" | "Failed to stop APP" |
 | **Restart** | "APP restarted successfully" | "Failed to restart APP" |
 
-On failure you see only that one line. It doesn't say why. Check the app's logs with **Logs**. Or run this in a terminal. Replace `NAME` with the app's container name, which is the app's short name such as `plex`:
+On failure, read Docker's error message just above the result line. It often names the cause, such as a port that is already taken. If it doesn't help, check the app's logs with **Logs**. Or run this in a terminal. Replace `NAME` with the app's container name, which is the app's short name such as `plex`:
 
 ```bash
 sudo docker logs NAME
@@ -182,29 +183,21 @@ To understand how container logs work, read [UDMS part 13: Container logs with D
 
 1. Choose **Remove**.
 2. In the **Remove APP** box, read "This will remove the APP container". It asks "Remove app data as well?":
-   - **No** keeps the app's data in the `appdata` folder, so you can reinstall later.
-   - **Yes** removes the container and all of the app's data. If the app was built on your server, it also deletes that built image.
+   - **No** keeps the app's data in the `appdata` folder, its passwords and secrets (the files in `secrets` and the app's values in `.env`), so a reinstall can open the kept data again.
+   - **Yes** removes the container and all of the app's data, its secret files and its `.env` values. That includes the copy of a password that Deployrr keeps in `.env` for some apps, such as `sshwifty_password`. If the app was built on your server, it also deletes that built image.
 3. In the **Confirm Removal** box, check "Remove Data: Yes" or "Remove Data: No". Choose **Yes** to proceed with the removal, or **No** to cancel.
-4. If the app has linked containers, such as a database, the **Multicontainer App Removal** box asks how to go on. Pick **Remove APP only**, **Remove APP + all dependencies** or **Cancel removal**.
+4. If the app has linked containers, such as a database, the **Multicontainer App Removal** box asks how to go on. Pick **Remove APP only**, **Remove APP + all dependencies** or **Cancel removal**. **Cancel removal** leaves the app running as it was. Nothing has been stopped or removed at this point.
 5. Wait for the steps to finish. Look for "APP removed successfully".
 
-The steps stop the container and remove it. They also remove the app's compose configuration, its Traefik configuration, its [Deployrr Dashboard](/using-deployrr/dashboard/) entry, its saved settings and its secrets. The last step, "Cleaning up...", removes the `appdata` folder only if you answered **Yes** to removing app data.
+The steps stop the container and remove it. They also remove the app's compose configuration, its Traefik configuration, its [Deployrr Dashboard](/using-deployrr/dashboard/) entry and its saved settings. Its `.env` values and secrets go only if you answered **Yes** to removing app data. The last step, "Cleaning up...", removes the `appdata` folder only on **Yes** too.
 
-**Remove** has no backup prompt and doesn't clean up unused Docker volumes. Stack Manager **Delete** > **Full** does clean them up.
+**Remove** has no backup prompt and doesn't remove the app's Docker volumes. Stack Manager **Delete** > **Full** removes the app's own volumes and lists each one.
 
-:::caution
-Answering **No** to "Remove app data as well?" keeps the `appdata` folder, but **Remove** currently still deletes the app's secrets. A **Safe** delete in Stack Manager keeps them. To remove an app and reuse its data and secrets later, use **Tools** > **Stack Manager** > **Delete** > **Safe**. See [Reinstall an app and keep its data](/using-deployrr/reinstall-app/).
-:::
-
-:::caution
-By the time the **Multicontainer App Removal** box appears, Deployrr has already stopped and removed the app's container. **Cancel removal** currently does not bring it back. Its compose file and settings are still in place, so if you cancel, bring the app back with **Tools** > **Stack Manager** > **Up**.
-:::
-
-If you ever see "Cannot remove dependency directly", Deployrr names the app to remove instead. Remove that app.
+If you ever see "Cannot remove dependency directly", Deployrr names the app to remove instead. Nothing was removed. Remove that app.
 
 ### Reinstall
 
-**Reinstall** shows only when the app is stopped. It prints "Reinstalling APP", runs the install questions again and ends with "APP reinstalled successfully", or "APP reinstallation failed". It skips the **Already Installed** box.
+**Reinstall** shows only when the app is stopped. It prints "Reinstalling APP", runs the install questions again and ends with "APP reinstalled successfully", or "APP reinstallation failed". It skips the **Already Installed** box. Some apps show a question box before the install, for example ZeroTier's **ZeroTier Host Networking** or Cloudflare Tunnel's **Cloudflare Tunnel Token Required**. If you choose **No** there, you see "Reinstall cancelled. Nothing was changed."
 
 :::caution
 Reinstall replaces the app's compose file with the default one. Any edits you made to it by hand are lost.
@@ -240,10 +233,10 @@ When the cache expires, **Prerequisites** shows **Build Cache** as EXPIRED. Inst
 | Install an app | **Apps** > **Browse Apps** |
 | Start, stop or restart one app and see if it worked | **Apps** > **Manage Apps** > the app |
 | Read the last 50 log lines and follow new ones | **Apps** > **Manage Apps** > the app > **Logs**, or `dlogs NAME` |
-| Start or stop one app by number, or all at once | **Tools** > **Stack Manager** > **Start Container** (lists only apps that are not running) or **Stop Container** (lists only running apps) |
+| Start or stop one app by number, or all at once | **Tools** > **Stack Manager** > **Start Container** (lists apps that are not running) or **Stop Container** (lists apps that are running or keep restarting) |
 | Apply a change after you edit an app's compose file | **Tools** > **Stack Manager** > **Recreate**, or `dcrec APP`. See [Restart, Recreate or Reinstall](/using-deployrr/restart-recreate-reinstall/) |
 | Restart one app from the terminal | `dcrestart APP` |
-| Remove an app and its container but keep its data | **Tools** > **Stack Manager** > **Delete** > **Safe** |
+| Remove an app and its container but keep its data | **Manage Apps** > **Remove** with **No**, or **Tools** > **Stack Manager** > **Delete** > **Safe** |
 | Remove an app and all its data | **Manage Apps** > **Remove** with **Yes**, or **Stack Manager** > **Delete** > **Full** |
 | Install an app again with default settings | [Reinstall an app and keep its data](/using-deployrr/reinstall-app/) |
 
@@ -255,8 +248,9 @@ In the aliases, replace `APP` with the app's name. See [Bash aliases](/using-dep
 | --- | --- | --- |
 | You choose | Remove app data: Yes or No | **Safe** or **Full** |
 | App data | Kept on No, deleted on Yes | Kept on **Safe**, deleted on **Full** |
-| Secrets | Deleted either way | Kept on **Safe**, deleted on **Full** |
-| Unused Docker volumes | Not cleaned | Removed on **Full** |
+| Secrets | Kept on No, deleted on Yes | Kept on **Safe**, deleted on **Full** |
+| The app's `.env` values, such as its port | Kept on No, deleted on Yes | Deleted on both. On **Safe**, the `.env` copy of a password stays |
+| The app's own Docker volumes | Kept | Removed on **Full** (a volume another container still uses is kept) |
 | Offers a backup first | No | Yes |
 | License and Prerequisites check | None | Every Stack Manager option checks for a Basic, Plus or Pro license and finished Prerequisites |
 
