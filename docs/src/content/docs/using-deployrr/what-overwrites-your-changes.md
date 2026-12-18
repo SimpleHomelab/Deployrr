@@ -123,8 +123,8 @@ To keep your edits:
 
 ### Login setups
 
-- **TinyAuth:** after a rerun, `users_file` holds only the user you typed, and that user sets up two-factor again. No copy is kept. Copy `users_file` before the rerun.
-- **Authelia:** a rerun moves `users.yml` and `configuration.yml` to copies with the date and time in their names. It writes new files with one user, makes new secrets and empties `notifications.txt`. Your extra users are only in the dated copy. The run also removes all stopped containers, unused images and unused networks on the server.
+- **TinyAuth:** a rerun keeps the users in `users_file`. It adds the user you type, or replaces that user's line if you confirm the overwrite. That user sets up two-factor again. Before v6.0.43, a rerun removed every other user, so update Deployrr first.
+- **Authelia:** a rerun moves `users.yml` and `configuration.yml` to copies with the date and time in their names. It writes new files with one user, makes new secrets and empties `notifications.txt`. Your extra users are only in the dated copy.
 - **Google OAuth:** a rerun writes `secrets/oauth_secrets` again. Lines you added by hand are lost. Emails you entered in earlier runs come back.
 - **CrowdSec:** a rerun also rewrites `acquis.yaml` and `custom-whitelists.yaml`. Copy them if you edited them. It also moves CrowdSec to a new port and replaces its compose file, so run both bouncers again. See [After you reinstall CrowdSec](/reverse-proxy/crowdsec/#after-you-reinstall-crowdsec).
 - **Traefik Bouncer:** a login setup rerun and a **Proxy** > **Traefik** > **Preparation** rerun write chain files without the CrowdSec bouncer. See [A chain file lost the bouncer](/reverse-proxy/crowdsec/#a-chain-file-lost-the-bouncer).
@@ -135,7 +135,7 @@ To avoid most of this, add users by hand. See [Change passwords and add users](/
 
 ### Stopped apps after a cleanup
 
-A cleanup, **Docker Garbage Collection** or an Authelia rerun can remove the container of an app you stopped. Its settings and data stay in the Docker folder. **Start Container** does not list removed containers. **Tools** > **Stack Manager** > **Up** creates them again. Up starts the whole stack, including apps you stopped on purpose, so stop those again afterwards.
+A cleanup or **Docker Garbage Collection** can remove the container of an app you stopped. Its settings and data stay in the Docker folder. **Start Container** does not list removed containers. **Tools** > **Stack Manager** > **Up** creates them again. Up starts the whole stack, including apps you stopped on purpose, so stop those again afterwards.
 
 To see the Docker cleanup option in use, watch [Deployrr 5 walkthrough: Docker disk usage and cleanup at 27:35](https://youtu.be/rdqbAr0TFnQ?t=1655) (shows Deployrr v5; menus differ in v6). To understand what the prune commands behind the cleanup aliases remove, read [UDMS part 13: Docker system cleanup commands](https://www.simplehomelab.com/udms-13-docker-and-docker-compose-commands/#System_Cleanup) (manual setup).
 
