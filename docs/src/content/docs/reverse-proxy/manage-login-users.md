@@ -21,7 +21,7 @@ related:
   - using-deployrr/edit-env-and-secrets
   - reverse-proxy/certificate-errors
   - using-deployrr/stack-manager
-last_reviewed: 2026-11-14
+last_reviewed: 2026-12-18
 status: current
 old_paths: []
 sources: []
@@ -150,9 +150,13 @@ username:bcrypt-hash:TOTPSECRET
 
 The second form means the user has two-factor login. `TOTPSECRET` is the secret for the authenticator app.
 
-:::caution
-If you run **Security** > **TinyAuth** again, Deployrr warns "This will reset your TinyAuth configuration." After the run, the file holds only the user you typed, and that user must set up two-factor again. Every other user is gone. Back up `users_file` first and copy the other users' lines back after. Or add users by hand, as shown below.
+:::note
+If you run **Security** > **TinyAuth** again, Deployrr warns "This will reset your TinyAuth configuration." Your users stay in `users_file`. The run adds the user you type. If that name is already in the file, Deployrr asks "Do you want to overwrite this user?" **Yes** gives that user the new password. **No** lets you type another name. The user you typed then sets up two-factor again. Other users keep their passwords and two-factor.
+
+Before v6.0.43, a rerun kept only the user you typed and removed everyone else. Update Deployrr before you run the setup again, and back up `users_file` first.
 :::
+
+In the setup, a username may use only letters, digits and `.` `_` `@` `-`. Any other character shows "Use only letters, digits and . _ @ - in the username", and Deployrr asks again.
 
 ### Add a user or change a password
 
@@ -214,8 +218,6 @@ Authelia keeps users in `appdata/authelia/users.yml`. Each user is a block under
 
 :::caution
 If you run **Security** > **Authelia** again, Deployrr moves the old `users.yml` and `configuration.yml` to files with the date and time in their names. It writes new files with one user. It also makes new secrets and empties `notifications.txt`. Your extra users are only in the dated copy, and edits you made to the configuration are reset. To keep your users, edit the file by hand as shown below.
-
-The run also cleans up Docker. It removes stopped containers and images that no running container uses. If you had stopped apps, bring them back afterwards with **Tools** > **Stack Manager** > **Up**. See [Stack Manager](/using-deployrr/stack-manager/).
 :::
 
 ### Make a password hash
@@ -347,7 +349,7 @@ You can keep your Basic Auth users when you move to TinyAuth or Authelia. Their 
    ```
 
 2. Each line is `username:hash`. The hash starts with `$2y$`. Keep this output open.
-3. Set up the new method first with **Security** > **TinyAuth** or **Security** > **Authelia**. Read the caution in [TinyAuth](#tinyauth) or [Authelia](#authelia) first. A rerun removes users, so do this before you copy anyone in.
+3. Set up the new method first with **Security** > **TinyAuth** or **Security** > **Authelia**. Read the note in [TinyAuth](#tinyauth) or the caution in [Authelia](#authelia) first. An Authelia rerun starts again with one user, so set it up before you copy anyone in.
 4. Back up the new method's file, as shown in its section.
 
 ### Move users to TinyAuth
