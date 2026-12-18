@@ -49,7 +49,7 @@ A new VPS or dedicated server is on the public internet from the first minute. B
 :::caution
 Several steps below can lock you out of the server. For each one, keep your current session open and test in a second terminal before you close anything. If you do get locked out, see [If you get locked out](#if-you-get-locked-out).
 
-Deployrr does not manage SSH and does not turn UFW on. Prerequisites > Packages installs UFW on Debian, Ubuntu and Arch. Socket Proxy adds one rule that allows its Docker network, `192.168.91.0/24`, even if UFW is off. Traefik adds no rules, so you allow ports 80 and 443 yourself. Run `sudo ufw show added` before you turn UFW on, so you know what it will allow. See [What Deployrr changes on your firewall](/networking/ufw-firewall-vps/#what-deployrr-changes-on-your-firewall).
+Deployrr does not manage SSH and does not turn UFW on. Prerequisites > Packages installs UFW on Debian, Ubuntu and Arch. Even if UFW is off, Socket Proxy adds one rule that allows its Docker network, `192.168.91.0/24`, and Traefik Preparation allows ports 80, 81, 443 and 444 (TCP, plus UDP for 443 and 444). Run `sudo ufw show added` before you turn UFW on, so you know what it will allow. See [What Deployrr changes on your firewall](/networking/ufw-firewall-vps/#what-deployrr-changes-on-your-firewall).
 
 The one Deployrr feature that uses SSH is Remote Assist (Help > Remote Assist, Pro). It sets a temporary password for a support session and asks you to restore your settings afterwards. See [Get remote help with Remote Assist](/support/ssh-access/).
 :::
