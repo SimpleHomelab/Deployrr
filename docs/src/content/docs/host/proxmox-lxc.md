@@ -33,7 +33,7 @@ videos:
     start: 209
     title: "Rclone SMB mount on Ubuntu/LXC: Proxmox LXC modifications"
     note: Manual Docker Compose setup. You turn on FUSE in Proxmox yourself; Deployrr does the steps inside the container.
-last_reviewed: 2026-11-14
+last_reviewed: 2026-12-18
 status: current
 old_paths: []
 sources: []
@@ -59,12 +59,12 @@ Deployrr doesn't create the container and doesn't check its size. You make these
 
 ### Unprivileged or privileged
 
-Pick **Unprivileged** unless you need Kasm. It is the safer choice: a process that breaks out of an unprivileged container has much less power on the Proxmox host. The choice changes three things in Deployrr:
+Pick **Unprivileged** unless you need Kasm in this container. It is the safer choice: a process that breaks out of an unprivileged container has much less power on the Proxmox host. The choice changes three things in Deployrr:
 
 | | Unprivileged LXC | Privileged LXC |
 | --- | --- | --- |
 | Socket Proxy | Runs without extra privileges | Gets extra privileges |
-| Kasm | Can't install | Needs the [workaround](#kasm) for now |
+| Kasm | Can't install | Installs |
 | NAS files in a bind mount | Show as `nobody` until you [fix the owner](#files-show-as-nobody-in-an-unprivileged-lxc) | Keep their owner |
 
 You can't switch a container between the two in place. If you need the other type later, create a new container and move Deployrr to it. See [Move Deployrr to a new server](/using-deployrr/move-to-new-server/).
@@ -308,19 +308,9 @@ The simplest fix is to make the host folder belong to the shifted IDs.
 
 ## Kasm
 
-Kasm can't install on an **Unprivileged LXC**. The install stops with "System type not compatible", then "[REQUIRED] Compatible with:" and "[CURRENT] Your system:". Use a VM or a VPS for Kasm.
+Kasm installs when **System Type** is **Privileged LXC**, **Virtual Machine**, **Barebones** or **VPS**. It can't install on an **Unprivileged LXC**. The install stops with "System type not compatible", then "[REQUIRED] Compatible with:" and "[CURRENT] Your system:". Use a privileged LXC, a VM or a VPS for Kasm.
 
-Right now Kasm may stop with the same message on **Virtual Machine**, **Privileged LXC** and **Barebones** too. Only **VPS** passes. If you run a Privileged LXC, a VM or a bare-metal server, this workaround gets you through:
-
-1. Open **Prerequisites** > **System Type** and select **VPS**.
-2. Install Kasm.
-3. Open **System Type** again and set it back to your real type.
-
-Set it back right away. Deployrr reads System Type when you install Socket Proxy or Kasm, and when you open **SMB Mount** or **NFS Mount**. Don't install or reinstall Socket Proxy while it is set to **VPS**.
-
-:::caution
-Don't do this on an **Unprivileged LXC**. Kasm can't run there.
-:::
+Before v6.0.43, Kasm stopped with the same message on every System Type except **VPS**. If you see it on a Privileged LXC, a VM or a bare-metal server, [update Deployrr](/getting-started/updating-deployrr/) and install Kasm again. If you switched System Type to **VPS** to get Kasm installed, set it back to your real type in **Prerequisites** > **System Type**. Deployrr reads it when you install Socket Proxy and when you open **SMB Mount** or **NFS Mount**.
 
 ## GPU and Docker problems
 
@@ -329,7 +319,7 @@ Don't do this on an **Unprivileged LXC**. Kasm can't run there.
 
 ## When a VM is the better choice
 
-An LXC shares the Proxmox host's kernel. That makes it light, but you work around its limits by hand. Pick a virtual machine if you want to avoid that. A VM has its own kernel, so you don't pass devices by hand for VPN apps, and **SMB Mount** and **NFS Mount** work. Set **System Type** to **Virtual Machine**. For Kasm in a VM, see the workaround in [Kasm](#kasm). The cost is more memory and disk use than an LXC. For background, read [UDMS part 3: when to choose a VM instead](https://www.simplehomelab.com/udms-03-best-home-server-os/#When_to_Choose_VMs_Instead) (manual setup).
+An LXC shares the Proxmox host's kernel. That makes it light, but you work around its limits by hand. Pick a virtual machine if you want to avoid that. A VM has its own kernel, so you don't pass devices by hand for VPN apps, and **SMB Mount** and **NFS Mount** work. Set **System Type** to **Virtual Machine**. Kasm installs in a VM too. The cost is more memory and disk use than an LXC. For background, read [UDMS part 3: when to choose a VM instead](https://www.simplehomelab.com/udms-03-best-home-server-os/#When_to_Choose_VMs_Instead) (manual setup).
 
 ### Move Deployrr from an LXC to a VM
 
