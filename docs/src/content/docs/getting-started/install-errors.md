@@ -12,7 +12,7 @@ symptoms:
   - "This installer requires root privileges."
   - "Unsupported architecture: <arch>. Deployrr supports x86_64 and ARM64."
   - "Required command not found: curl"
-  - "Required command not found: tar"
+  - "[ERROR] Deployrr needs these commands, which are not installed: wget tar"
   - "Failed to download binary"
   - "Download failed. Check your internet connection."
   - "NAME is not in the sudoers file"
@@ -33,7 +33,7 @@ videos:
   - id: "-ZSQdJ62r-Q"
     start: 620
     title: "Docker on Proxmox LXC: creating a non-root user with sudo"
-last_reviewed: 2026-11-14
+last_reviewed: 2026-12-18
 status: current
 old_paths: []
 sources: []
@@ -49,6 +49,14 @@ When you start Deployrr:
 
 ```txt
 [ERROR] Do not run Deployrr as the root user. Run as a regular user with sudo privileges instead.
+```
+
+When you start Deployrr and `wget` or `tar` is missing (the message names only the missing ones):
+
+```txt
+[ERROR] Deployrr needs these commands, which are not installed: wget tar
+        Install them, then run Deployrr again:
+        sudo apt-get install -y wget tar
 ```
 
 When you run the curl installer without `sudo`:
@@ -76,7 +84,6 @@ Other messages from the installers:
 
 ```txt
 Required command not found: curl
-Required command not found: tar
 Failed to download binary
 Download failed. Check your internet connection.
 ```
@@ -190,15 +197,33 @@ sudo npx @simplehomelab/deployrr@latest
 sudo bash -c "$(curl -fsSL https://files.deployrr.app/install.sh)"
 ```
 
-### "Required command not found: curl" or "tar"
+### "Required command not found: curl"
 
-1. Install both tools. On Debian and Ubuntu:
+The curl installer needs only `curl`.
+
+1. Install it. On Debian and Ubuntu:
 
    ```bash
-   sudo apt install curl tar
+   sudo apt install curl
    ```
 
 2. Run the curl installer again.
+
+### "Deployrr needs these commands, which are not installed"
+
+Deployrr uses `wget` to download its files and `tar` to unpack the app catalog and backups. It checks for both when it starts.
+
+1. Run the install command that the message shows. It uses your package manager (`apt-get`, `dnf` or `pacman`) and lists only the missing tools. For example, on Debian and Ubuntu:
+
+   ```bash
+   sudo apt-get install -y wget tar
+   ```
+
+2. Start Deployrr again without `sudo`:
+
+   ```bash
+   deployrr
+   ```
 
 ### "sudo: npx: command not found"
 

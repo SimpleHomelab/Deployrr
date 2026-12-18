@@ -121,7 +121,7 @@ Both installers download the same Deployrr program into `/opt/deployrr` and link
 | Install method | Needs | `deployrr update` runs |
 |---|---|---|
 | `npx` | Node.js, npm and `curl` | `sudo npx -y @simplehomelab/deployrr@latest` |
-| `curl` | `curl` and `tar` | the curl installer |
+| `curl` | `curl` | the curl installer |
 
 If Node.js and npm are already on your server, either works. If not, the curl installer saves you from installing them. If you plan to remove Node.js, switch to curl first, or `deployrr update` fails with `sudo: npx: command not found`.
 
@@ -156,33 +156,11 @@ Check these causes in order.
 
 #### Deployrr needs wget
 
-If `wget` is not installed, you see these messages even when your internet works. The Prerequisites > Packages step does not install it. Ubuntu and Debian usually have it already. Minimal installs may not.
+Deployrr needs `wget` and `tar`. The Prerequisites > Packages step does not install them. Ubuntu and Debian usually have them already. Minimal installs may not.
 
-1. Check if `wget` is installed:
+If one is missing, Deployrr stops as it starts with `Deployrr needs these commands, which are not installed:` and shows the command to install them. Run that command, then run `deployrr update` again. See ["Deployrr needs these commands"](/getting-started/install-errors/#deployrr-needs-these-commands-which-are-not-installed).
 
-   ```bash
-   command -v wget
-   ```
-
-   If it prints a path, `wget` is installed. If it prints nothing, it is not.
-
-2. Install it with the command for your system:
-
-   ```bash
-   sudo apt install wget
-   ```
-
-   ```bash
-   sudo dnf install wget
-   ```
-
-   ```bash
-   sudo pacman -S wget
-   ```
-
-   Use the first on Debian and Ubuntu, the second on Fedora and the RHEL family, and the third on Arch.
-
-3. Run `deployrr update` again.
+Versions before v6.0.43 don't check for `wget` first. A missing `wget` then shows the messages above even when your internet works. Check with `command -v wget`: if it prints nothing, install it with `sudo apt install wget` (Debian and Ubuntu), `sudo dnf install wget` (Fedora and the RHEL family) or `sudo pacman -S wget` (Arch).
 
 #### Your server is offline or can't resolve names
 
@@ -210,7 +188,7 @@ A firewall or a DNS blocker such as Pi-hole can block `registry.npmjs.org` or `f
 
 `deployrr update` prints the install command after `Running:`. `Update failed.` means that command ended with an error. The reason is in the lines printed above `Update failed.`. Find your line in this list.
 
-- `Required command not found: curl` or `tar`: see [Required command not found](/getting-started/install-errors/#required-command-not-found-curl-or-tar).
+- `Required command not found: curl`: see [Required command not found](/getting-started/install-errors/#required-command-not-found-curl).
 - `sudo: npx: command not found`: see below.
 - `Unsupported architecture`: see [Unsupported architecture](/getting-started/install-errors/#unsupported-architecture).
 - `Failed to download binary` or `Download failed`: see [Failed to download binary](/getting-started/install-errors/#failed-to-download-binary-or-download-failed).
