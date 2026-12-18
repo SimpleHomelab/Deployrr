@@ -19,7 +19,7 @@ related:
   - getting-started/domain-checks-failed
   - host/fixed-ip
   - reverse-proxy/restrict-access-using-ip-allowlist
-last_reviewed: 2026-11-13
+last_reviewed: 2026-12-18
 status: current
 old_paths: []
 sources: []
@@ -64,10 +64,12 @@ Replace `YOUR_DOMAIN` with your domain and `SERVER_LAN_IP` with your server's LA
 1. In Deployrr, go to **Apps** > **Browse Apps**.
 2. Select **Pi-hole** and choose **Install**.
 3. At **Do you want to install this app?**, choose **Yes**.
-4. In **Pi-hole - Password Configuration**, keep the suggested password or type your own. Write it down. You need it to log in to Pi-hole.
-5. In **Pi-hole - Configuration**, `home.internal` is filled in. This is the local domain Pi-hole uses for your home devices. Keep it or enter your own, such as `myhome.internal`. Don't enter your public domain here.
+4. In **Pi-hole - Password Configuration**, the box says `Pihole Web Password` and `(stored in PIHOLE_WEB_PASSWORD)`. Keep the suggested password or type your own. If you leave the box empty, Deployrr uses the suggested one. Write it down. You need it to log in to Pi-hole.
+5. In **Pi-hole - Configuration**, the box says `Pihole Local Domain (e.g. myhome.internal)` and `(stored in PIHOLE_LOCAL_DOMAIN)`. `home.internal` is filled in. This is the local domain Pi-hole uses for your home devices. Keep it or enter your own, such as `myhome.internal`. If you clear the box, Deployrr uses `home.internal`. Don't enter your public domain here.
 6. At **Enter the port for Pi-hole (Web interface port)**, keep the suggested port (`83`, or the next free port) or enter another.
-7. Wait for the install to finish. Deployrr shows a note with the address of the Pi-hole web interface: `http://SERVER_LAN_IP:PORT/admin/`.
+7. Wait for the install to finish. Deployrr shows a note: "Use http://SERVER_LAN_IP:PORT/admin/ or https://example.com/admin/ to access the Pi-hole WebUI." Open the first address, with your server's LAN IP and the port you chose. The second address is only an example.
+
+Before v6.0.43, the boxes in steps 4 and 5 showed `Enter password for PIHOLE_WEB_PASSWORD:` and `Enter value for PIHOLE_LOCAL_DOMAIN:` instead.
 
 Pi-hole uses port 53 on your server, and port 67 for DHCP. If the install fails with "address already in use", see [Pi-hole will not start because port 53 is already in use](/apps/pi-hole-port-53-conflict/). Keep your router as the DHCP server: Pi-hole's DHCP server doesn't work in this setup ([why](/apps/pi-hole-port-53-conflict/#use-pi-hole-for-dhcp)).
 
