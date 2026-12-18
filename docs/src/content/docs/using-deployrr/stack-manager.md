@@ -31,7 +31,7 @@ videos:
     start: 523
     title: "Bash aliases: bring a whole Docker Compose stack down and back up"
     note: "Manual Docker Compose setup. Deployrr does these steps for you; use it to understand what happens."
-last_reviewed: 2026-11-14
+last_reviewed: 2026-12-18
 status: current
 old_paths: []
 sources: []
@@ -119,22 +119,26 @@ With the [Deployrr bash aliases](/using-deployrr/bash-aliases/): `dps` lists all
 Starts an app that is not running. The menu line shows how many are not running.
 
 1. Choose **Start Container**.
-2. At "Select an app to start:", type the number of the app and press Enter. Type `all` to start every one of them, or `exit` to leave. If you leave you see "No changes made."
+2. At "Select an app to start:", type the number of the app and press Enter. Type `all` to start every app in your stack, or `exit` to leave. If you leave you see "No changes made."
 3. Look for "APP started", or "All containers started".
 
-If every container is running, you see "No exited containers found."
+If one app does not start, you see Docker's message and then "Could not start APP. If it is disabled, use Stack Manager > Enable. Check: sudo docker logs APP". A disabled app can't be started here. Use [Enable](#enable) instead.
+
+If every container is running, you see "No exited containers found." A container that keeps restarting counts as running, so it is not in this list. Stop it with **Stop Container** first.
 
 With the [Deployrr bash aliases](/using-deployrr/bash-aliases/): `dcstart APP`. Replace `APP` with the app's name. Without a name, it starts all.
 
 ### Stop Container
 
-Stops a running app and keeps its container. The menu line shows how many are running.
+Stops a running app and keeps its container. The list also shows containers that keep restarting, so you can stop one that is stuck in a restart loop. The menu line shows how many are running, restarting ones included.
 
 1. Choose **Stop Container**.
-2. At "Select an app to stop:", type the number of the app and press Enter. Type `all` to stop every one of them, or `exit` to leave.
+2. At "Select an app to stop:", type the number of the app and press Enter. Type `all` to stop every app in your stack, or `exit` to leave.
 3. Look for "APP stopped", or "All containers stopped".
 
-If nothing is running, you see "No apps running."
+If the stop fails, you see Docker's message and then "Could not stop APP. See Docker's message above." If nothing is running, you see "No apps running."
+
+An app you disabled but left running is in this list too, but **Stop Container** can't stop it, because it is no longer in your stack. Stop it with `sudo docker stop APP`, or with `dstop APP` from the [bash aliases](/using-deployrr/bash-aliases/).
 
 With the [Deployrr bash aliases](/using-deployrr/bash-aliases/): `dcstop APP`. Replace `APP` with the app's name. Without a name, it stops every app in the stack. `dstop NAME` also stops one container by its name.
 
@@ -171,7 +175,7 @@ With the [Deployrr bash aliases](/using-deployrr/bash-aliases/): `dcrec APP`. Re
 
 1. Choose **Disable**.
 2. At "Enter the number of the service to disable:", type the number of the app and press Enter. Type `exit` to leave.
-3. If the app is running, answer "Do you want to stop APP container?". Press `Y` to stop it. Press any other key to leave it running. You see "Container left running (will not start on next stack up)".
+3. If the app is running, answer "Do you want to stop APP container?". Press `Y` to stop it. Press any other key to leave it running. You see "Container left running (the next Stack Up removes it; Enable creates it again)".
 4. Look for "APP disabled successfully". Then open **Services Status** and check that the app shows **Disabled**. If it shows **Enabled**, open `docker-compose-HOSTNAME.yml` in your Docker folder (see [Docker folder layout](/using-deployrr/docker-folder-layout/)), find the line `- compose/$HOSTNAME/APP.yml` and put `# ` in front of the dash, so it reads `# - compose/$HOSTNAME/APP.yml`. Change only that line.
 
 If no app is enabled, you see "No enabled services found in" followed by your compose file name. If you type `exit`, you see "No changes made."
@@ -186,7 +190,7 @@ Disable only turns off the app's line in your main compose file. The container s
 
 This is also what happens to the proxy you switch away from in **Proxy** > **Proxy Type**: its line is disabled, and the next **Up** removes its stopped container. See [Switch between Traefik and Nginx Proxy Manager](/reverse-proxy/switch-traefik-npm/).
 
-Nothing is lost. When you enable the app again, **Up** creates a new container from the same settings and data.
+Nothing is lost. When you enable the app again and answer `Y` to start it, Deployrr creates a new container from the same settings and data. **Up** does the same.
 
 #### Stop or Disable?
 
@@ -196,7 +200,7 @@ Both pause an app and keep its data. They differ in what brings it back.
 | --- | --- | --- |
 | Server reboot | Stays stopped | Stays stopped if you stopped it at step 3. A container you left running starts again. |
 | **Up** or **Update Stack** | Starts again | Container removed, app stays off |
-| To bring it back | **Start Container** or **Up** | **Enable**, then **Up** |
+| To bring it back | **Start Container** or **Up** | **Enable** and answer `Y` to start it, or **Enable** and then **Up** |
 
 The reboot row is for apps with the usual restart setting (`unless-stopped` in the app's compose file). Many media apps (Plex, Jellyfin, Sonarr, Radarr and others) are set not to restart on their own, so after a reboot they stay stopped whichever option you used. Use **Stop Container** for a short pause. Use **Disable** when the app should stay off through stack updates.
 
@@ -207,12 +211,12 @@ The reboot row is for apps with the usual restart setting (`unless-stopped` in t
 1. Choose **Enable**.
 2. At "Enter the number of the service to enable:", type the number of the app and press Enter. Type `exit` to leave.
 3. For an app with helper containers, answer "Do you want to also enable dependency containers?". If you disabled the helpers with the app, press `Y`. The app needs them, and Docker Compose can refuse to start the stack when an app points to a helper that is turned off.
-4. If the app is not running, answer "Do you want to start APP container?". Press `Y` to start it now. Press any other key to leave it stopped. You see "Container left stopped (will start on next stack up)". If you enabled helpers and start the app, Deployrr also asks "Do you want to also start the dependency containers?".
+4. If the app is not running, answer "Do you want to start APP container?". Press `Y` to start it now. If **Up** or **Update Stack** removed its container while the app was disabled, Deployrr creates it again. Press any other key to leave it stopped. You see "Container left stopped (will start on next stack up)". If you enabled helpers and start the app, Deployrr also asks "Do you want to also start the dependency containers?".
 5. Look for "APP enabled successfully".
 
-If no app is disabled, you see "No disabled services found in" followed by your compose file name.
+If the app does not start at step 4, you see "Could not start APP. Check: sudo docker logs APP", and at the end "APP enabled in the compose file, but its container is not running". The app is enabled. Read its logs, fix the cause, then start it with **Start Container** or **Up**. See [A container keeps restarting, is unhealthy or has exited](/docker/container-keeps-restarting/).
 
-Step 4 can only start a container that still exists. If **Up** or **Update Stack** ran while the app was disabled, its container was removed, and answering `Y` does not bring it back. Run **Up** after **Enable** instead, or `dcup APP` with the [bash aliases](/using-deployrr/bash-aliases/). Whatever step 4 shows, check **Containers Status** to confirm the app runs.
+If no app is disabled, you see "No disabled services found in" followed by your compose file name.
 
 You can't enable a helper on its own. Deployrr says "Cannot enable dependency directly". Enable the parent app instead.
 
@@ -223,10 +227,10 @@ You can't enable a helper on its own. Deployrr says "Cannot enable dependency di
 1. Choose **Delete**.
 2. In the **Delete a Service** box ("How do you want to delete the app?"), pick how to delete:
    - **Safe** ("Retain App's data") keeps the app's `appdata` folder and its secrets. An app can use that data and those settings when you install it again.
-   - **Full** ("Remove Everything, including App's data") also deletes the app's `appdata` folder, its secrets and unused Docker volumes.
+   - **Full** ("Remove Everything, including App's data") also deletes the app's `appdata` folder, its secret files, the copy of its passwords that Deployrr keeps in `.env` for some apps (for example `sshwifty_password`), and the app's own Docker volumes. Deployrr lists each volume it removes. A volume that another container still uses is kept.
 3. Deployrr asks "Do you want to create a live backup before proceeding (a cold backup from the 'Tools' menu is recommended)?". Press `Y` to make one. Press any other key to skip it. The cold backup in **Tools** > **Backups** needs a Pro license. See [Back up and restore your Docker folder](/using-deployrr/backups/).
 4. At "Enter the number of the service to delete:", type the number of the app. Type `exit` to leave.
-5. For an app with helper containers, Deployrr says "Multicontainer app detected" and shows the **Multicontainer App Deletion** window. The choices are **Delete APP only**, **Delete APP + all dependencies** and **Cancel deletion**. Pick the one with all dependencies, or the helpers stay behind.
+5. For an app with helper containers, Deployrr says "Multicontainer app detected" and shows the **Multicontainer App Deletion** window. The choices are **Delete APP only**, **Delete APP + all dependencies** and **Cancel deletion**. Pick the one with all dependencies, or the helpers stay behind. With a **Full** delete, this also removes the helpers' Docker volumes. **Cancel deletion** stops here with "Deletion cancelled." and changes nothing.
 6. At "Press Y/y to proceed with deletion or any other key to exit:", press `Y`. Any other key leaves with "No changes made."
 7. Look for "APP deleted successfully", followed by "(safe delete - data preserved)" or "(full delete - all data removed)".
 
