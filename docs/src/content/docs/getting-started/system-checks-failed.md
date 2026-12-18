@@ -17,6 +17,7 @@ symptoms:
   - "Network API unreachable for time check. Skipping time synchronization check."
   - "Username ... not found"
   - "Docker not installed. Installing now..."
+  - "Docker is installed but could not be started"
   - "Docker installed but not running"
   - "Docker installation failed"
   - "Could not determine IP of docker0 interface"
@@ -28,7 +29,7 @@ related:
   - host/shim-task-debian
   - docker/no-internet-in-containers
   - host/change-linux-user
-last_reviewed: 2026-11-14
+last_reviewed: 2026-12-18
 status: current
 old_paths: ["/host/system-checks-failed"]
 sources: []
@@ -60,7 +61,7 @@ System Checks runs five numbered steps in the terminal, in this order. It stops 
 | --- | --- | --- |
 | 1/5 | `Verifying system time synchronization...` | `System clock drift detected (N seconds off)`, then a box titled **Time Synchronization Error** |
 | 2/5 | `Verifying Linux username...` | `Username YOUR_USERNAME not found` |
-| 3/5 | `Checking Docker installation...` | See [Docker is missing or not running](#fix-docker-is-missing-or-not-running-steps-3-and-4) |
+| 3/5 | `Checking Docker installation...` | `Docker is installed but could not be started`. See [Docker is missing or not running](#fix-docker-is-missing-or-not-running-steps-3-and-4) |
 | 4/5 | `Verifying Docker daemon...` | `Docker installed but not running` or `Docker installation failed` |
 | 5/5 | `Checking docker0 network IP...` | `Could not determine IP of docker0 interface` |
 
@@ -206,24 +207,38 @@ To see a user created by hand, watch [Docker on Proxmox LXC: creating a non-root
 
 ### What step 3 does
 
-Deployrr checks Docker when it starts. It counts Docker as installed only if Docker answers. This matters for what happens next.
+Deployrr checks Docker when it starts. It counts Docker as running only if Docker answers. This matters for what happens next.
 
-**Docker answered at start.** You see:
+**Docker is installed but stopped.** You see:
+
+```txt
+Docker is installed but not running. Starting Docker service...
+```
+
+Deployrr starts the Docker service. It does not install Docker again, and Docker packages you put on hold stay on hold. If Docker answers, the step goes on as below. If it doesn't, the step stops with:
+
+```txt
+Docker is installed but could not be started. Check: sudo systemctl status docker
+```
+
+See [Fix: Docker installed but not running](#fix-docker-installed-but-not-running).
+
+**Docker answers.** You see:
 
 ```txt
 Docker already installed
-Would you like to check and update your system? (Y/n):
+Would you like to check and update your system? (y/N):
 ```
 
-Type `y` to update all system packages now. Press Enter, or any other key, to skip. The capital `Y` in the prompt is not the default: Enter skips. You then see `Skipping system updates`. If you update, Deployrr checks the Docker service and starts it if needed. You see `Docker service is running` or `Starting Docker service...`.
+Type `y` to update all system packages now. Press Enter, or any other key, to skip. You then see `Skipping system updates`. If you update, Deployrr checks the Docker service and starts it if needed. You see `Docker service is running` or `Starting Docker service...`.
 
-**Docker did not answer at start.** You see:
+**Docker is not installed.** You see:
 
 ```txt
 Docker not installed. Installing now...
 ```
 
-This also appears when Docker is installed but stopped. Deployrr then installs Docker:
+Deployrr then installs Docker:
 
 - On Arch, you see `Installing Docker from Arch repos...`.
 - On every other system, Deployrr uses the Debian and Ubuntu install. You see `Installing Docker using the convenience script...`. If that fails, you see `Convenience script failed. Trying fallback installation...`, then `Installing Docker packages with held package override...`.
@@ -251,7 +266,7 @@ Docker installation failed
 
 ### Cause
 
-- `Docker installed but not running`: the Docker program is on the server, but the Docker service did not start or does not answer.
+- `Docker installed but not running` (step 4), or `Docker is installed but could not be started` (step 3): the Docker program is on the server, but the Docker service did not start or does not answer.
 - `Docker installation failed`: the Docker program is still not on the server after the install. The install may have failed because of no internet, a package manager problem, or an unsupported distribution.
 
 ### Fix: Docker installed but not running
@@ -282,12 +297,7 @@ Docker installation failed
    sudo journalctl -u docker --no-pager -n 50
    ```
 
-5. Once `sudo docker info` works, close Deployrr and start it again. Step 3 uses the Docker state from when Deployrr started.
-6. Run System Checks again.
-
-:::note
-If you run System Checks while Docker is stopped, Deployrr runs the Docker install again. To avoid that, start Docker first, then restart Deployrr.
-:::
+5. Once `sudo docker info` works, run System Checks again.
 
 ### Fix: Docker installation failed
 
@@ -309,6 +319,7 @@ You only need this if you pinned a Docker package with `apt-mark hold`, as descr
 
 How System Checks treats held packages on Debian and Ubuntu:
 
+- **Docker was installed but stopped.** Deployrr only starts it. Your holds stay.
 - **You answer `y` to the update.** Deployrr shows no hold messages. A normal `apt` upgrade skips held packages, so your hold usually stays. This part is general `apt` behaviour.
 - **Deployrr installs Docker** (you saw `Docker not installed. Installing now...`). You see `Checking for held packages...`. For each one it shows `Unholding PACKAGE...`, where `PACKAGE` is the package name, such as `containerd.io`. It then installs the newest version. It does not hold the package again.
 
