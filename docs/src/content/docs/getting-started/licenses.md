@@ -235,7 +235,7 @@ That includes the **Up** and **Down** actions in **Tools** > **Stack Manager**, 
 dcup
 ```
 
-If your Docker folder is not `/home/YOUR_USER/docker`, the aliases look in the wrong place. See [Your Docker folder is somewhere else](/using-deployrr/bash-aliases/#your-docker-folder-is-somewhere-else), or use the full command below.
+If you set up the aliases before Deployrr v6.0.43 and your Docker folder is not `/home/YOUR_USER/docker`, the aliases look in the wrong place. See [Aliases look in the wrong Docker folder](/using-deployrr/bash-aliases/#aliases-look-in-the-wrong-docker-folder), or use the full command below.
 
 Without the aliases, run this. Replace `YOUR_DOCKER_FOLDER` and `HOSTNAME` with your Docker folder and your server's hostname:
 

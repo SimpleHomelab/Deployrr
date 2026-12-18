@@ -43,7 +43,7 @@ To run a second copy of an app you already installed, see [Run a second copy of 
 
 - Deployrr is installed and you created your Docker folder in **Prerequisites**. See the [Quick start](/getting-started/quick-start/).
 - You know basic Docker Compose syntax.
-- Optional: turn on the [Bash aliases](/using-deployrr/bash-aliases/) (Basic, Plus or Pro). This page uses `cdd`, `dcup`, `dcrec` and `dclogs`. If your Docker folder isn't `/home/YOUR_USER/docker`, read [Your Docker folder is somewhere else](/using-deployrr/bash-aliases/#your-docker-folder-is-somewhere-else) first.
+- Optional: turn on the [Bash aliases](/using-deployrr/bash-aliases/) (Basic, Plus or Pro). This page uses `cdd`, `dcup`, `dcrec`, `dcpull` and `dclogs`. If these aliases look in the wrong Docker folder, read [Aliases look in the wrong Docker folder](/using-deployrr/bash-aliases/#aliases-look-in-the-wrong-docker-folder) first.
 
 ## Where the files are
 
