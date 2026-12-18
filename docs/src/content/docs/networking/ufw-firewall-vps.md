@@ -179,8 +179,8 @@ Deployrr does not turn UFW on. Here is what it does change:
 
 - **Socket Proxy** adds one rule when you set it up: allow traffic from `192.168.91.0/24`, the Socket Proxy's Docker network.
 - **Proxy** > **Traefik** > **Preparation** allows ports 80, 81, 443 and 444 over TCP, and 443 and 444 over UDP. Ports 81 and 444 are the ones a firewall in front of the server sends traffic to in Advanced mode. Running step 5 as well does no harm.
-- Deployrr adds these rules even if UFW is off, so they apply once you turn it on. It skips rules UFW already has, and shows "Firewall rules configured" when it is done. If UFW is not installed but firewalld is, the rules go to firewalld instead. If neither is installed, it adds nothing.
-- On Debian, Deployrr adds these rules since v6.0.43. If you set up Traefik or Socket Proxy with an older version, add them by hand:
+- Deployrr adds these rules even if UFW is off, so they apply once you turn it on. It skips rules UFW already has. If UFW is not installed but firewalld is, the rules go to firewalld instead. If neither is installed, it adds nothing.
+- Traefik Preparation adds its rules since v6.0.43, on every system. On Debian, Socket Proxy adds its rule since v6.0.43 too. If you ran Traefik Preparation with an older version (any system), or set up Socket Proxy on Debian with an older version, add the rules by hand:
 
   ```bash
   sudo ufw allow 80/tcp
@@ -192,7 +192,7 @@ Deployrr does not turn UFW on. Here is what it does change:
   sudo ufw allow from 192.168.91.0/24
   ```
 
-  Skip the last line if you don't use Socket Proxy.
+  Skip the last line if you don't use Socket Proxy. UFW skips any rule it already has. The Socket Proxy rule lets containers on that network reach every port on the host. To remove a rule, use `sudo ufw delete` with the same words, for example `sudo ufw delete allow from 192.168.91.0/24`.
 - **Prerequisites** > **Packages** installs UFW on Debian, Ubuntu and Arch. It stays off until you run `sudo ufw enable`.
 - No other app adds a UFW or firewalld rule. If you open an app's port to the internet without Traefik, allow it yourself.
 - **Security** > **Firewall Bouncer**, if you install it, blocks the addresses CrowdSec bans. It does this in the server's firewall. See [Install the Firewall Bouncer](/reverse-proxy/crowdsec/#install-the-firewall-bouncer).
