@@ -31,7 +31,7 @@ videos:
     start: 2114
     title: "Traefik 3 guide: Traefik logging options and log level"
     note: "Manual Docker Compose setup. Deployrr does these steps for you; use it to understand what happens."
-last_reviewed: 2026-11-13
+last_reviewed: 2026-12-17
 status: current
 old_paths: ["/traefik/check-traefik-logs"]
 sources: []
@@ -80,7 +80,7 @@ They are in the `logs/HOSTNAME/traefik/` folder inside your Docker folder. `HOST
 Deployrr sets Traefik to write its messages to the two files above. Read the files, not `docker logs traefik`.
 :::
 
-When you run **Proxy** > **Traefik** > **Production** (Setup Traefik Production), Deployrr renames the old log to `traefik_staging.log` and starts a new `traefik.log`. Deployrr doesn't trim or rotate these files, so they can grow large over time. See [Keep the log files small](#keep-the-log-files-small) below, and [Free up disk space used by Docker](/docker/free-disk-space/) for other things that fill your disk.
+When you run **Proxy** > **Traefik** > **Production** (Setup Traefik Production), Deployrr renames the old log to `traefik_staging.log` and starts a new `traefik.log`. Since v6.0.43, **Proxy** > **Traefik** > **Preparation** also sets up log rotation for both files. See [Keep the log files small](#keep-the-log-files-small) below, and [Free up disk space used by Docker](/docker/free-disk-space/) for other things that fill your disk.
 
 ### Follow the Traefik log live
 
@@ -150,7 +150,16 @@ To understand how the logs and common errors fit together, read [UDMS part 18: L
 
 ### Change the log level
 
-Deployrr starts Traefik with the log level set to `DEBUG`. This is the most detailed level. It is good while you set things up, but it makes `traefik.log` grow fast. During the production setup, Deployrr shows a message that it is changing the level to `INFO`. Check your file to confirm: the steps below show where the level is set.
+`DEBUG` is the most detailed level. It is good while you set things up, but it makes `traefik.log` grow fast. Deployrr sets the level for you:
+
+- **Proxy** > **Traefik** > **Staging** and **Production** switch Traefik to `DEBUG` while they request a certificate. Deployrr reads the certificate progress from those lines.
+- At the end, **Production** sets `INFO`. After **Staging** alone, Traefik stays on `DEBUG` until you run **Production**.
+
+If you ran **Production** before v6.0.43, Traefik is still on `DEBUG`. Use the steps below to set `INFO` yourself. To check the level Traefik runs with now:
+
+```bash
+sudo docker inspect traefik --format '{{.Args}}' | grep -o 'log.level=[A-Z]*'
+```
 
 The levels, from most to least detail, are `DEBUG`, `INFO`, `WARN`, `ERROR`, `FATAL` and `PANIC`.
 
@@ -186,7 +195,7 @@ The levels, from most to least detail, are `DEBUG`, `INFO`, `WARN`, `ERROR`, `FA
 
    Replace `YOUR_DOCKER_FOLDER` and `HOSTNAME` with your own values.
 
-Recreating Traefik drops web connections for a few seconds.
+Recreating Traefik drops web connections for a few seconds. Nothing is lost. To go back to `DEBUG` for troubleshooting, change the word back and recreate Traefik again. The next **Staging** or **Production** run sets the level again as described above.
 
 ### Keep the log files small
 
@@ -198,97 +207,31 @@ sudo du -sh logs/$HOSTNAME/traefik/*
 
 The `dlogsize` alias doesn't help here. It shows the size of Docker's own container logs, not these files.
 
-The log files grow in different ways:
+The `DEBUG` level fills `traefik.log` fastest, so [change the log level](#change-the-log-level) to `INFO` first if your setup is still on `DEBUG`.
 
-- `traefik.log`: Traefik's own documentation says it starts a new file when this one reaches 100 MB. It keeps every old file, compressed, in the same folder. The `DEBUG` level fills it fastest, so [change the log level](#change-the-log-level) to `INFO` first.
-- `access.log`: Traefik never starts a new file for this one. It grows until you rotate it.
-- `traefik_staging.log`: the old log from before the production setup. Nothing writes to it any more. Once your apps open with a trusted certificate, you can delete it with `sudo rm logs/$HOSTNAME/traefik/traefik_staging.log`. You can't get it back after that.
+#### Log rotation set up by Deployrr
 
-#### Keep fewer old copies of traefik.log
+Since v6.0.43, **Proxy** > **Traefik** > **Preparation** adds a rule for `logrotate`, the standard Linux tool that renames and compresses log files on a schedule. The rule is in `/etc/logrotate.d/deployrr-traefik` and covers `traefik.log` and `access.log`:
 
-1. Back up Traefik's compose file, then open it:
+- Each file starts fresh every week, or sooner if it is over 100 MB when logrotate runs. On Ubuntu and Debian, logrotate runs once a day.
+- Four old copies are kept: `traefik.log.1`, then compressed `traefik.log.2.gz` and so on. Older copies are deleted. `access.log` works the same way.
+- Traefik keeps writing to the same file, so you don't need to restart it.
 
-   ```bash
-   cdd
-   cp compose/$HOSTNAME/traefik.yml compose/$HOSTNAME/traefik.yml.bak
-   nano compose/$HOSTNAME/traefik.yml
-   ```
+Preparation shows `Log rotation set up: /etc/logrotate.d/deployrr-traefik (weekly or at 100 MB, 4 kept)` when it adds the rule.
 
-2. Below the `- --log.level=` line, add two lines with the same indent:
+- **You set up Traefik before v6.0.43:** run **Proxy** > **Traefik** > **Preparation** again to add the rule. A rerun writes some Traefik files again, so read [What overwrites or deletes your changes](/using-deployrr/what-overwrites-your-changes/) first.
+- **Preparation says `logrotate is not installed, so Traefik's logs won't be rotated.`:** install the `logrotate` package with your system's package manager. On Arch, also run `sudo systemctl enable --now logrotate.timer`. Then run **Preparation** again.
+- **You added `/etc/logrotate.d/traefik-access` from an older version of this page:** delete it with `sudo rm /etc/logrotate.d/traefik-access`. Deployrr's rule now covers `access.log`, and two rules for the same file make logrotate report an error.
 
-   ```yaml
-         - --log.maxSize=50 # MB per file
-         - --log.maxBackups=3 # old files to keep
-   ```
+To check the rule without changing anything:
 
-3. Save the file and recreate Traefik. This drops web connections for a few seconds.
+```bash
+sudo logrotate -d /etc/logrotate.d/deployrr-traefik
+```
 
-   ```bash
-   dcrec traefik
-   ```
+The output should name both files and show no `error:` lines.
 
-4. Check that Traefik is running with `dps`. If it keeps restarting, put the backup back with `cp compose/$HOSTNAME/traefik.yml.bak compose/$HOSTNAME/traefik.yml` and recreate Traefik with `dcrec traefik`.
-
-Some Deployrr actions write a fresh `traefik.yml`, for example deleting Traefik in Stack Manager and installing it again. If that happens, add the two lines again. See [What overwrites or deletes your changes](/using-deployrr/what-overwrites-your-changes/).
-
-#### Rotate access.log with logrotate
-
-`logrotate` is a standard Linux tool that renames and compresses log files on a schedule. It runs once a day on Ubuntu and Debian. Traefik's documentation says it opens `access.log` again when it gets the `USR1` signal. The rule below sends that signal after each rotation.
-
-:::caution
-You add a file to `/etc/logrotate.d/`, which runs as root every day. Use the full path to your own `access.log`, and run the test in step 3 before you rely on it. To undo, delete the file you created. Old rotated copies stay in the folder; delete them if you want.
-:::
-
-1. Find the full path of the file. Run this from your Docker folder:
-
-   ```bash
-   realpath logs/$HOSTNAME/traefik/access.log
-   ```
-
-2. Create the rule file:
-
-   ```bash
-   sudo nano /etc/logrotate.d/traefik-access
-   ```
-
-   Paste this. Replace the first line with the path from step 1:
-
-   ```text
-   /home/YOUR_USER/docker/logs/HOSTNAME/traefik/access.log {
-       su root root
-       weekly
-       maxsize 50M
-       rotate 4
-       compress
-       delaycompress
-       missingok
-       notifempty
-       postrotate
-           docker kill --signal=USR1 traefik > /dev/null 2>&1 || true
-       endscript
-   }
-   ```
-
-   This keeps four old files. It starts a new file each week, or sooner if the file is over 50 MB when logrotate runs.
-
-3. Test the rule without changing anything:
-
-   ```bash
-   sudo logrotate -d /etc/logrotate.d/traefik-access
-   ```
-
-   The output should name your `access.log` and show no `error:` lines.
-
-4. Optional: rotate once now to see it work:
-
-   ```bash
-   sudo logrotate -f /etc/logrotate.d/traefik-access
-   ls -lh logs/$HOSTNAME/traefik/
-   ```
-
-   You should see `access.log.1` next to a new `access.log`. Open one of your apps a few times. The new `access.log` should get lines again, after the 100-line buffer fills.
-
-If the new `access.log` stays empty while the old one keeps growing, Traefik didn't get the signal. Recreate Traefik with `dcrec traefik` so it opens the new file.
+`traefik_staging.log` is not rotated. It is the old log from before the production setup, and nothing writes to it any more. Once your apps open with a trusted certificate, you can delete it with `sudo rm logs/$HOSTNAME/traefik/traefik_staging.log`. You can't get it back after that.
 
 ### Read the logs in Dozzle
 
@@ -308,7 +251,8 @@ When an install finishes, Deployrr shows `Traefik Error Logs should now be avail
 - `ls -lh logs/$HOSTNAME/traefik/` lists both files, and `traefik.log` is not empty.
 - `traefiklogs` prints lines, and new lines appear when you open one of your apps.
 - After a log level change, `traefik.log` grows more slowly or fills with fewer detail lines.
-- After a test rotation, `access.log.1` exists and the new `access.log` gets lines.
+- `sudo docker inspect traefik --format '{{.Args}}' | grep -o 'log.level=[A-Z]*'` shows the level you expect.
+- `ls /etc/logrotate.d/deployrr-traefik` shows the rotation rule. After the first rotation, `traefik.log.1` and `access.log.1` appear next to the logs.
 
 ## Common problems
 

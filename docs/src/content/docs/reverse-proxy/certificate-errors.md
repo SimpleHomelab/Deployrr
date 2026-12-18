@@ -20,7 +20,8 @@ symptoms:
   - "Staging certificate could not be verified. Try re-running Deployrr."
   - "Real LetsEncrypt certificate could not be verified."
   - "Real LetsEncrypt certificate could not be verified after restart."
-  - "Invalid Cloudflare token. Please check token permissions."
+  - "No certificate after 15 minutes"
+  - "Invalid Cloudflare token. Please check token permissions. Nothing was saved; your existing secrets are unchanged."
   - "Port 443 is occupied. This is needed for Traefik."
   - Traefik Staging or Production stops with a red error
   - The browser still shows Not Secure after Traefik Production
@@ -46,7 +47,7 @@ videos:
     start: 2664
     title: "Traefik 3 guide: Staging first, then Production, and Let's Encrypt rate limits"
     note: "Manual Docker Compose setup. Deployrr does these steps for you; use it to understand what happens."
-last_reviewed: 2026-11-13
+last_reviewed: 2026-12-18
 status: current
 old_paths: []
 sources: []
@@ -109,10 +110,14 @@ Real LetsEncrypt certificate could not be verified.
 Real LetsEncrypt certificate could not be verified after restart.
 ```
 
-You may also see one of these:
+If none of the known errors shows up, Deployrr keeps printing a joke or tip between dots (`... text ...`) every 20 seconds. After 15 minutes without a certificate, it stops with:
 
-- The progress never ends. Deployrr keeps printing a joke or tip between dots (`... text ...`) every 20 seconds.
-- Your browser shows a "Not Secure" or "certificate not trusted" warning.
+```txt
+No certificate after 15 minutes
+Check the Traefik log for the cause: YOUR_LOG_PATH
+```
+
+You may also see a "Not Secure" or "certificate not trusted" warning in your browser.
 
 ## Cause
 
@@ -156,7 +161,7 @@ Traefik asks Let's Encrypt for a certificate that covers your domain and all its
    | `Cannot get ACME client get directory` | `server misbehaving` | [Fix DNS problems](#fix-dns-problems) |
    | `Getting certificate failed with error 429` | `error: 429` or `too many certificates` | [Wait out a rate limit](#wait-out-a-rate-limit) |
    | The browser says Not Secure | Nothing to search for | [Fix the browser warning](#fix-the-browser-warning) |
-   | The progress never ends, or the error is not in the list | Lines with `acme` or `error` | [If the progress never ends](#if-the-progress-never-ends) |
+   | `No certificate after 15 minutes`, or the error is not in the list | Lines with `acme` or `error` | [No certificate after 15 minutes](#no-certificate-after-15-minutes) |
 
 ### Fix the Cloudflare token
 
@@ -168,27 +173,17 @@ Traefik asks Let's Encrypt for a certificate that covers your domain and all its
    - Zone / DNS / Edit
 3. Check that the token can reach your domain's zone. This is general Cloudflare advice, and the wording of the setting depends on your Cloudflare dashboard. In the token's zone resources, include your domain or all zones.
 4. If you need a new token, create it and copy it. To see the token made in Cloudflare, watch [Traefik 3 guide: Cloudflare DNS records and scoped API token at 8:53](https://youtu.be/KMZIyoZ3jWM?t=533) (manual Docker Compose setup; the Cloudflare steps are the same in v6).
-5. Stop Traefik:
-
-   ```bash
-   sudo docker stop traefik
-   ```
-
-   Preparation checks that ports 443, 444, 80 and 81 are free. A running Traefik holds them. If you skip this step, Preparation fails with `Port 443 is occupied. This is needed for Traefik.` and goes back to not done. Traefik usually still runs after a failed Staging. Staging starts it again.
-
-   Your apps can't be reached by their domain names until Staging finishes.
-
-6. In Deployrr, open **Proxy** > **Traefik** > **Preparation**.
-7. Select **Yes** in the first box.
-8. If you see "It appears that Traefik preparation was already done. If you proceed, previous setup may be overwritten.", press `Y`.
-9. In the **Traefik Secrets** form, replace the old value in **Cloudflare DNS API Token** with the new token. Leave the **Basic Auth Username** as it is. If the form says "(Leave password blank to keep existing)", you can leave **Basic Auth Password** blank to keep the old one. Without that line, there is no saved password, so type one. Blank stops with "Password cannot be empty." If you type a new password, Deployrr asks for **Confirm Basic Auth Password:**.
-10. Wait for "Traefik Preparation completed successfully".
-11. Go to [Run Staging again](#run-staging-again).
+5. In Deployrr, open **Proxy** > **Traefik** > **Preparation**. Traefik can keep running. Preparation shows its ports as `Port N is used by Traefik` and goes on. `Port 443 is occupied. This is needed for Traefik.` means another program holds the port. See [A port is occupied](/reverse-proxy/traefik-setup/#a-port-is-occupied).
+6. Select **Yes** in the first box.
+7. If you see "It appears that Traefik preparation was already done. If you proceed, previous setup may be overwritten.", press `Y`.
+8. In the **Traefik Secrets** form, replace the old value in **Cloudflare DNS API Token** with the new token. Leave the **Basic Auth Username** as it is. If the form says "(Leave password blank to keep existing)", you can leave **Basic Auth Password** blank to keep the old one. Without that line, there is no saved password, so type one. Blank stops with "Password cannot be empty." If you type a new password, Deployrr asks for **Confirm Basic Auth Password:**.
+9. Wait for "Traefik Preparation completed successfully".
+10. Go to [Run Staging again](#run-staging-again).
 
 :::note
-Preparation shows "Cloudflare API token is valid" when Cloudflare says the token is active. It does not check the permissions or the zone. A token with too few permissions passes Preparation and fails later in Staging.
+Preparation checks the token with Cloudflare before it saves anything. The token must be active, see the Cloudflare zone of your **Domain 1** (or of its parent domain, if **Domain 1** is a subdomain) and read its DNS records. After it saves your entries, you see "Cloudflare API token is valid". Preparation can't test the DNS Edit permission, so a token without Zone / DNS / Edit still passes and fails later in Staging.
 
-If Preparation shows `Invalid Cloudflare token. Please check token permissions.`, Cloudflare says the token is not active. Check that you pasted the whole token, and that it is not expired or deleted.
+If Preparation shows `Invalid Cloudflare token. Please check token permissions. Nothing was saved; your existing secrets are unchanged.`, your old token, username and password are still in place. Check that you pasted the whole token, that it is not expired or deleted, that it has both permissions for your domain's zone, and that the server has internet access. Then run Preparation again.
 
 To swap the token on a setup that already works, see [Change or rotate the token](/networking/cloudflare/#change-or-rotate-the-token).
 :::
@@ -247,7 +242,7 @@ Traefik also waits about 2 minutes before it checks DNS. A long wait with no err
 4. If the server lost DNS or internet after Prerequisites, see [No internet on the server or in containers after setup](/docker/no-internet-in-containers/).
 5. Go to [Run Staging again](#run-staging-again).
 
-Deployrr says you can override this error by turning on [EXPERT mode](/getting-started/expert-mode/) in **Settings** > **Mode**. The box then reads "Expert mode ENABLED". The override does not fix DNS. Deployrr checks the log about every 20 seconds, so while the same line is in the log, the override question (`Expert mode enabled. Do you want to override (Y/y)?:`) can come back again and again. Fix DNS instead.
+Deployrr says you can override this error by turning on [EXPERT mode](/getting-started/expert-mode/) in **Settings** > **Mode**. The box then reads "Expert mode ENABLED". Deployrr then asks `Expert mode enabled. Do you want to override (Y/y)?:` once per run. Press `Y` and it shows "Overridden." The override does not fix DNS. Deployrr keeps waiting, and still stops on any other error in the table. If DNS is really blocked, no certificate arrives and it stops after 15 minutes. Fix DNS instead.
 
 ### Wait out a rate limit
 
@@ -301,11 +296,11 @@ After **Staging**, your browser shows "Not Secure". Deployrr says this is normal
 
 If Production fails, use the table in [Find the error](#1-find-the-error).
 
-### If the progress never ends
+### No certificate after 15 minutes
 
-Deployrr stops on the errors in the table. For anything else, it keeps waiting. It has no time-out at this step. If it is still running after 15 minutes, stop waiting and read the log yourself.
+Deployrr stops right away on the errors in the table, unless you override the DNS error in EXPERT mode. For anything else, it keeps waiting. After 15 minutes without a certificate, it stops with `No certificate after 15 minutes`. The next line gives the path of the Traefik log. Read the log to find the cause. You can also do this while Deployrr is still waiting.
 
-1. Open a second terminal on your server.
+1. Open a terminal on your server.
 2. Follow the log:
 
    ```bash

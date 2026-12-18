@@ -32,7 +32,7 @@ videos:
     start: 533
     title: "Traefik 3 guide: create the Cloudflare DNS API token"
     note: Manual Docker Compose setup. Deployrr does these steps for you; use it to understand what happens.
-last_reviewed: 2026-11-13
+last_reviewed: 2026-12-17
 status: current
 old_paths: []
 sources: []
@@ -123,8 +123,8 @@ If Preparation stops with an error, use this table.
 | Traefik preparation was cancelled. or Password confirmation was cancelled. | You closed a form. Run Preparation again. |
 | Password cannot be empty. | Type a password. |
 | Passwords do not match. | Type the same password in both fields. |
-| Invalid Cloudflare token. Please check token permissions. | Make a new user token with Zone / Zone / Read and Zone / DNS / Edit. |
-| Port N is occupied. This is needed for Traefik. | Stop whatever uses that port (443, 444, 80 or 81), then run Preparation again. See [A port is occupied](#a-port-is-occupied). |
+| Invalid Cloudflare token. Please check token permissions. Nothing was saved; your existing secrets are unchanged. | Your old username, password and token are still in place. The token must be active, see your domain's zone and read its DNS records. Check that it is a user token with Zone / Zone / Read and Zone / DNS / Edit for your domain's zone (see [Cloudflare for Deployrr](/networking/cloudflare/)), and that the server has internet access. Then run Preparation again. |
+| Port N is occupied. This is needed for Traefik. | Another program uses that port (443, 444, 80 or 81). Stop it, then run Preparation again. See [A port is occupied](#a-port-is-occupied). |
 
 ### Run Staging
 
@@ -134,7 +134,7 @@ Staging gets test certificates from the Let's Encrypt staging server. This keeps
 2. If you ran Staging or Production before and certificates exist, you see "It appears that Traefik Staging/Production was already done. If you proceed, previous setup may be overwritten." Press `Y` to continue. Any other key takes you back to the Traefik menu.
 3. If your existing certificate is a staging one, Deployrr asks "Reuse existing staging SSL certificate? Press Y/y to reuse or any other key to create new certificates". Press `Y` to reuse it. Any other key empties `acme.json`, the file where Traefik keeps its certificates, and Traefik gets new ones. If it is a production certificate, Staging deletes it without asking ("Production SSL certificate found in acme.json. Erasing it...") and gets a new staging one.
 4. Wait while Traefik starts. The first start can take a few minutes because Deployrr downloads the Traefik image.
-5. Wait while Deployrr watches the logs. You see "Monitoring traefik logs for progress (this can take up to 15 min)...". Progress lines such as these are normal:
+5. Wait while Deployrr watches the logs. You see "Monitoring traefik logs for progress (this can take up to 15 min)...". If there is still no certificate after 15 minutes, Staging stops (see the table below). Progress lines such as these are normal:
    - Obtaining bundled SAN certificate
    - Waiting for DNS propagation
    - The server validated our request
@@ -153,8 +153,9 @@ If Staging fails, find your message here. For the causes and step-by-step fixes,
 | Unable to obtain ACME certificate | Check the token. If you use an advanced firewall such as UDM or OPNsense, see [Traefik staging fails on OPNsense](/networking/opnsense-conflict/). |
 | Getting certificate failed with error 429 | You hit the Let's Encrypt rate limit. Wait at least 24 hours. |
 | Timed out. Could not verify if Traefik is running. | Read the Traefik log. See [Read the Traefik logs](/reverse-proxy/check-traefik-logs/). |
+| No certificate after 15 minutes | The next line gives the path of the Traefik log. Read it for the cause (see [Read the Traefik logs](/reverse-proxy/check-traefik-logs/)), fix it, then run Staging again. |
 | Staging certificate could not be verified. Try re-running Deployrr. | Close Deployrr, start it again and repeat Staging. |
-| Traefik container did not start within 5 minutes | Staging continues to the end. Before you run Production, check that Traefik runs (see [Check it worked](#check-it-worked)) and read the Traefik log. |
+| Traefik container did not start within 5 minutes, then Traefik is not running. Check: sudo docker logs traefik | Traefik didn't start after the certificate was found. Staging stops and is not marked `- DONE` (Production loses its mark too). Read the log with `sudo docker logs traefik`, fix the cause, then run Staging again. |
 
 ### Run Production
 
@@ -167,14 +168,14 @@ Production switches Traefik to real Let's Encrypt certificates. Browsers trust t
 5. Wait for "Traefik Production Setup completed successfully".
 6. Note the addresses it shows:
    - **Traefik Dashboard URL:** `https://traefik.YOUR_DOMAIN`
-   - **Local Access (LAN):** `http://SERVER_IP:8080`
+   - **Local Access (LAN):** `http://SERVER_IP:8080`, or the port Preparation assigned if 8080 was taken
    - The Deployrr Dashboard URL, if the Deployrr Dashboard is running. By default it is `https://deployrr.YOUR_DOMAIN`.
 
    Deployrr also adds the Traefik dashboard to your [Deployrr Dashboard](/using-deployrr/dashboard/), and an entry for the Deployrr Dashboard itself if it runs.
 7. Read the last message: "IMPORTANT: Enable a strong authentication system from the 'Security' menu."
 
 :::note
-If port 8080 was already in use during Preparation, Deployrr assigned another port ("Port N assigned for Traefik dashboard"). The LAN address that Production shows and the Traefik local entry on the Deployrr Dashboard still use 8080, so put your assigned port in their place. You also find it as `TRAEFIK_PORT` in your `.env` file. The LAN address has no login, so only use it inside your home network.
+If port 8080 was already in use during Preparation, Deployrr assigned another port ("Port N assigned for Traefik dashboard"). You also find it as `TRAEFIK_PORT` in your `.env` file. The LAN address has no login, so only use it inside your home network.
 :::
 
 Staging starts with an empty `traefik.log`. Production keeps the staging log as `traefik_staging.log` and starts a fresh `traefik.log`. The next Production run overwrites `traefik_staging.log`.
@@ -184,7 +185,7 @@ Production shows the same errors as Staging, plus these:
 | Message | What to do |
 | --- | --- |
 | Real LetsEncrypt certificate could not be verified. (or "... after restart.") | Check the Traefik log as described in [Read the Traefik logs](/reverse-proxy/check-traefik-logs/), then run Production again. |
-| Traefik container did not start within 5 minutes | Check the Traefik log, then run Production again. The Deployrr Dashboard entries are skipped this time ("Dashboard registration skipped"). |
+| Traefik container did not start within 5 minutes, then Traefik is not running, so Production was not completed. | Production stops and is not marked `- DONE`. Read the log with `sudo docker logs traefik`, fix the cause, then run Production again. |
 
 ## Check it worked
 
@@ -209,12 +210,11 @@ Production shows the same errors as Staging, plus these:
 
 ### A port is occupied
 
-Preparation checks ports 443, 444, 80 and 81. For each one that is taken, it shows `Port N is occupied. This is needed for Traefik.` and, below it, a line that names the program holding the port. The end of that line is the process number and the program, for example `1234/nginx: master` or `5678/docker-proxy`. Preparation then stops, and it loses its `- DONE` mark even if it was done before.
+Preparation checks ports 443, 444, 80 and 81. Ports that Deployrr's own running Traefik holds show `Port N is used by Traefik` and pass. For each port another program holds, it shows `Port N is occupied. This is needed for Traefik.` and, below it, a line that names that program. The end of that line is the process number and the program, for example `1234/nginx: master` or `5678/docker-proxy`. Preparation then stops, and it loses its `- DONE` mark even if it was done before.
 
 What to do depends on the program:
 
 - **`docker-proxy`**: a container uses the port. Find it with `sudo docker ps --format 'table {{.Names}}\t{{.Ports}}'`.
-  - `traefik`: Traefik itself. See [Run the steps again](#run-the-steps-again).
   - `npm`: Nginx Proxy Manager. Pick Traefik in **Proxy** > **Proxy Type** first and let Deployrr stop NPM.
   - Any other app: move it to another port. See [Port already in use](/docker/port-already-in-use/#fix-b-change-the-port-of-an-installed-app).
 - **`nginx`, `apache2`, `httpd`, `caddy` or `lighttpd`**: a web server runs on the server itself, outside Docker. Some VPS images and hosting control panels come with one. See what it is with `systemctl status nginx` (use the name from the line).
@@ -239,6 +239,10 @@ sudo ss -tlnp | grep -E ':(80|81|443|444) '
 
 Then run Preparation again. For other ways to find what holds a port, see [Find what uses a port](/docker/port-already-in-use/#find-what-uses-a-port).
 
+### Proxy Type Required
+
+If **Proxy** > **Proxy Type** is set to NPM, **Preparation**, **Staging** and **Production** show a "Proxy Type Required" box and do nothing. Do [Pick Traefik as your proxy type](#pick-traefik-as-your-proxy-type) first, then open the step again.
+
 ### Requirements Not Met
 
 Staging and Production check what they need as soon as you open them. Preparation checks right after you press **Yes** on its first box.
@@ -255,18 +259,14 @@ If something is missing, a **Requirements Not Met** box lists it. [Deployrr show
 - `Socket Proxy - Must be running (Docker menu)`: open **Docker** > **Socket Proxy**, answer **Yes**, then **Yes** at "Already Installed". This recreates the container and keeps its data. See [Socket Proxy](/docker/socket-proxy/).
 - `Traefik - Must be running (Proxy menu)` on Production: start Traefik with `sudo docker start traefik`. If it stops again, read [the Traefik logs](/reverse-proxy/check-traefik-logs/). If Docker says there is no such container, run Staging, which creates it. Staging replaces your production certificate with a test one, so run Production after it and expect new certificates (they count toward the Let's Encrypt rate limit).
 
-:::caution
-When the box appears, the step you opened loses its `- DONE` mark, even if it was done before. For example, opening Production while Traefik is stopped clears Production. **Manage Exposure**, **Traefikify** and the login apps in **Security** then say `Traefik Production - Must be completed (Proxy menu)`.
-:::
-
-After you fix the missing item, run the step that lost its mark again. For Production, press `Y` at the "already done" warning, then `Y` at "Reuse existing production SSL certificate?" to keep your certificates. If Staging lost its mark but Production still shows `- DONE`, leave Staging alone. The tools after Production don't check Staging, and a Staging run replaces your production certificate with a test one.
+The box changes nothing: a step that was `- DONE` keeps its mark. For example, if you open Production while Traefik is stopped, start Traefik and carry on. You don't need to run Production again.
 
 ## Run the steps again
 
 You may need to redo a step, for example to change the basic auth password or the Cloudflare token (Preparation), or after a certificate problem (Staging and Production). Keep these points in mind:
 
-- **Preparation fails while Traefik runs.** Traefik uses ports 80, 81, 443 and 444, so the port check stops with "Port 443 is occupied. This is needed for Traefik." Stop Traefik first with `sudo docker stop traefik`, then run Preparation.
-- **Preparation saves your entries first.** It checks that the fields are filled in and the passwords match, then saves the username, password and token before it checks the token and the ports. If a later step fails, the new values are still saved.
+- **Traefik can keep running.** You don't need to stop Traefik before a Preparation rerun. Its own ports show as "used by Traefik" and pass, and the Traefik dashboard port stays the same.
+- **Preparation checks the token before it saves anything.** If Cloudflare doesn't accept the token, your old username, password and token stay as they were. Once the token passes, Preparation saves the new values, so an error after that point (for example a port check) leaves them saved.
 - **A step is not DONE until it finishes again.** After you press `Y` at the "already done" warning, the step loses its `- DONE` mark. If you cancel or hit an error, run it again until it finishes.
 - **Staging resets Production.** After a Staging run, **Production** no longer shows `- DONE`. **Manage Exposure**, **Traefikify**, **Un-Traefikify**, **Domain Passthrough** and **Auth Bypass** then show "Traefik Production - Must be completed (Proxy menu)". Run Production again.
 

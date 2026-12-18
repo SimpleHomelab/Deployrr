@@ -35,7 +35,7 @@ videos:
     start: 2504
     title: "Deployrr 5 walkthrough: Domain Checks and gray-cloud records"
     note: "Shows Deployrr v5. Menus and steps differ in v6."
-last_reviewed: 2026-11-13
+last_reviewed: 2026-12-18
 status: current
 old_paths: []
 sources: []
@@ -70,16 +70,16 @@ To see the token made step by step, watch [Traefik 3 guide: create the Cloudflar
 
 ### What Deployrr checks
 
-Preparation asks Cloudflare if the token is active. It does not check the permissions or the zone. This changes what you see:
+Preparation checks the token with Cloudflare before it saves anything. The token must be active, see the Cloudflare zone of your **Domain 1** (or of its parent domain, if **Domain 1** is a subdomain) and read that zone's DNS records.
 
 | Message | What it means |
 | --- | --- |
-| `Cloudflare API token is valid` | Cloudflare says the token is active. The permissions may still be wrong. |
-| `Invalid Cloudflare token. Please check token permissions.` | Cloudflare says the token is not active. You pasted it wrong, or it expired or was deleted. Check that you pasted the whole token. |
+| `Cloudflare API token is valid` | The token is active, sees your zone and can read its DNS records. |
+| `Invalid Cloudflare token. Please check token permissions. Nothing was saved; your existing secrets are unchanged.` | The token is not active, can't see your zone or can't read its DNS records, or Cloudflare didn't answer. Your old token, username and password are still in place. |
 
-If the token is correct, check that your server can reach the internet, then run Preparation again. Keep a copy of your old token until the new one works, so you can paste it back if needed.
+After the second message, check that you pasted the whole token, that it is not expired or deleted, and that it has both permissions for your domain's zone. Check that your server can reach the internet, then run Preparation again.
 
-A token with too few permissions passes Preparation. It fails later, when Traefik asks for a certificate in Staging, for example with `Failed to find zone`. See [Traefik can't get a Let's Encrypt certificate](/reverse-proxy/certificate-errors/#fix-the-cloudflare-token).
+Preparation can't test the DNS Edit permission. A token with Zone / DNS / Read instead of Edit passes. It fails later, when Traefik asks for a certificate in Staging. See [Traefik can't get a Let's Encrypt certificate](/reverse-proxy/certificate-errors/#fix-the-cloudflare-token).
 
 ## Find your Zone ID
 
@@ -110,7 +110,7 @@ To see why proxied records fail the checks, watch [Deployrr 5 walkthrough: Domai
 Deployrr is set up for gray cloud:
 
 - **Domain Checks** compares your public IP with what your domain resolves to. An orange record fails the checks with `IP mismatch`. See [Fix orange cloud records](/getting-started/domain-checks-failed/#fix-orange-cloud-records).
-- DDNS Updater writes `"proxied": true` into its settings, which turns the A record orange. Change it to `false`. See [Set the record to gray cloud](/apps/ddns-updater/#set-the-record-to-gray-cloud).
+- DDNS Updater keeps the A record gray. Deployrr writes `"proxied": false` into its settings. An install made before Deployrr v6.0.43 may still have `"proxied": true`, which turns the record orange. Change it to `false`. See [Set the record to gray cloud](/apps/ddns-updater/#set-the-record-to-gray-cloud).
 - Simple and Advanced mode do not depend on the cloud color. The mode decides which router ports you forward and whether an app is Internal, External or Both. See [Simple vs Advanced Traefik mode](/reverse-proxy/simple-vs-advanced-mode/). Internal apps open from home through your server's LAN IP, which comes from your router or from a [local DNS rewrite](/networking/local-dns-rewrites/).
 
 :::note
@@ -187,9 +187,9 @@ Keep the old token active until the last step. If you revoke it first, Traefik a
 
 You can paste a new token into **Proxy** > **Traefik** > **Preparation**. The form fills in your username and token. Leave the password blank to keep it. You then press `Y` or `y` at the "already done" warning.
 
-Use this only when Traefik has not got a working certificate yet, as in [Fix the Cloudflare token](/reverse-proxy/certificate-errors/#fix-the-cloudflare-token). Preparation stops if Traefik or any other program uses ports 80, 81, 443 or 444. By then it has already saved the new token and login details, and the menu shows Preparation as not done. Preparation does not restart Traefik; Staging starts it. It also writes seven Traefik rules files again and drops a CrowdSec line you added to a chain. See [What can overwrite or delete your changes](/using-deployrr/what-overwrites-your-changes/). It does not update DDNS Updater.
+Use this only when Traefik has not got a working certificate yet, as in [Fix the Cloudflare token](/reverse-proxy/certificate-errors/#fix-the-cloudflare-token). Once you press `Y`, the menu shows Preparation as not done until a run finishes. A token that fails the check stops Preparation before it saves anything. Ports that Deployrr's own Traefik uses pass the port check, so you can run Preparation while Traefik runs. If another program uses port 80, 81, 443 or 444, Preparation stops, but by then it has already saved the new token and login details. Preparation does not restart Traefik; Staging starts it. It also writes seven Traefik rules files again. If the CrowdSec bouncer is in your chain files, Deployrr puts it back; any other change you made in those files is lost. See [What can overwrite or delete your changes](/using-deployrr/what-overwrites-your-changes/). It does not update DDNS Updater.
 
-DDNS Updater's reinstall writes a fresh `config.json` and loses your `"proxied": false` edit. Edit the file instead. See [After a reinstall](/apps/ddns-updater/#after-a-reinstall).
+A DDNS Updater reinstall writes a fresh `config.json` with the token from the secret file, and loses any edits you made to that file by hand. Editing the file keeps them. The install stops with a message if the token, the Zone ID or **Domain 1** is missing. See [After a reinstall](/apps/ddns-updater/#after-a-reinstall).
 
 ## Add a second domain to the token
 
