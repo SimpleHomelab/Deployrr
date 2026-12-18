@@ -29,7 +29,7 @@ videos:
     start: 1249
     title: "Tailscale tutorial: open your apps by Tailscale IP and port"
     note: "Shows Deployrr v5. Menus and steps differ in v6."
-last_reviewed: 2026-11-14
+last_reviewed: 2026-12-18
 status: current
 old_paths: []
 sources: []
@@ -106,7 +106,7 @@ To see the key created, watch [Tailscale tutorial: create an auth key at 14:43](
 3. At the **Install Tailscale** box, which asks `Do you want to install this app?`, choose **Yes**.
 4. Read the **Tailscale Mode** box and select **OK**. It says Tailscale installs in host networking mode, and you open apps at `TAILSCALE-IP:PORT`. It repeats the MagicDNS recommendation from step 2.
 5. If you see **Requirements Not Met (1)**, go back to step 1.
-6. In the **Tailscale - Configuration** box, type or paste your auth key and select **OK**. The box asks `Enter value for TS_AUTH_KEY:`. It starts empty and shows the key as you type.
+6. In the **Tailscale - Configuration** box, type or paste your auth key and select **OK**. The box says `Tailscale Auth Key`, with `(stored in TS_AUTH_KEY)` on the next line. It starts empty and shows the key as you type. Before v6.0.43 it asked `Enter value for TS_AUTH_KEY:`.
 7. Wait for the install to finish. Look for these lines in the terminal:
 
    ```txt
@@ -116,7 +116,7 @@ To see the key created, watch [Tailscale tutorial: create an auth key at 14:43](
    Tailscale installation complete!
    ```
 
-Do not leave the key box empty. Deployrr does not stop you, but Tailscale can't join your account without a key. If you cancel the box, the install stops and you see `Tailscale installation failed`.
+Do not leave the key box empty. Deployrr does not stop you, but Tailscale can't join your account without a key. If you cancel the box, the install stops and you see `Tailscale installation failed`. When you reinstall Tailscale, the box starts empty again. Enter the key again, because an empty box replaces the saved key with an empty one.
 
 `Tailscale is running` only means the container is up. It does not prove the server joined your account. Confirm that in [Check it worked](#check-it-worked).
 
@@ -195,7 +195,7 @@ Once this works, apps set to **External** only don't open over Tailscale by doma
 
 ## Change the auth key later
 
-The key is stored as `TS_AUTH_KEY` in the `.env` file in your Docker folder, inside single quotes. Keep the quotes when you change it.
+The key is stored as `TS_AUTH_KEY` in the `.env` file in your Docker folder, inside single quotes. Keep the quotes when you change it by hand. The .env Editor adds them for you.
 
 1. Edit the value in one of two ways:
    - With a Pro license, go to **Tools** > **.env Editor** and pick `TS_AUTH_KEY`. The **Edit Environment Variable** box asks `Edit value for TS_AUTH_KEY:`. It shows the key in plain text.
