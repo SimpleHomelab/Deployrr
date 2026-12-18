@@ -29,7 +29,7 @@ videos:
   - id: r0nGMFs5pCY
     start: 132
     title: "Proxmox LXC network device passthrough: add /dev/net/tun to the container"
-last_reviewed: 2026-11-14
+last_reviewed: 2026-12-18
 status: current
 old_paths: []
 sources: []
@@ -71,24 +71,25 @@ qBittorrent VPN won't install unless Gluetun and DeUnhealth are running. [DeUnhe
 1. Go to **Docker** > **Socket Proxy** and install it if it isn't running. See [Socket Proxy](/docker/socket-proxy/).
 2. Go to **Apps** > **Browse Apps**, select **DeUnhealth** and choose **Install**. It asks no questions.
 3. Select **Gluetun** and choose **Install**.
-4. At each prompt, enter the value from your VPN provider:
+4. In each **Gluetun - Configuration** box, enter the value from your VPN provider. Each box shows the setting, with the `.env` line it is saved in underneath, for example `(stored in GLUETUN_VPN_TYPE)`:
 
    | Prompt | What to enter |
    | --- | --- |
-   | `Enter value for GLUETUN_VPN_SERVICE_PROVIDER:` | Your provider's name exactly as Gluetun expects it, for example `surfshark`, `nordvpn` or `mullvad`. Deployrr doesn't check it. |
-   | `Enter value for GLUETUN_VPN_TYPE:` | `wireguard` (the default) or `openvpn`, in lowercase. Any other value, such as `WireGuard`, gives `Unknown VPN type` and Deployrr asks for no VPN details. |
+   | `VPN Provider (case-sensitive, e.g. surfshark, nordvpn, mullvad)` | Your provider's name exactly as Gluetun lists it (it is case-sensitive), for example `surfshark`, `nordvpn` or `mullvad`. Deployrr doesn't check it. If you leave it empty, a **Value Required** box says the install stopped. Install Gluetun again and enter a value. |
+   | `VPN Type (openvpn or wireguard)` | `wireguard` (the default) or `openvpn`, in lowercase. Any other value, such as `WireGuard`, gives `Unknown VPN type` and Deployrr asks for no VPN details. Gluetun then can't connect, and the install ends with the time-out below. |
 
-5. Next you see one **Docker Environment Variables** box after another. For `wireguard` they ask for the **Private Key** and the **Wireguard Addresses** from your provider's configuration. The address usually looks like `XX.XX.XX.XX/XX`. For `openvpn` they ask for the **OpenVPN Username** and **OpenVPN Password**. What you type is shown on screen, so make sure nobody is watching. Don't cancel these boxes: Deployrr goes on anyway, and Gluetun can't connect without the values.
+5. Next you see one **Docker Environment Variables** box after another. For `wireguard` they ask for the **Private Key** and the **Wireguard Addresses** from your provider's configuration. The address usually looks like `XX.XX.XX.XX/XX`. For `openvpn` they ask for the **OpenVPN Username** and **OpenVPN Password**. What you type is shown on screen, so make sure nobody is watching. If a box is left empty, Deployrr stops the VPN setup with a message such as `No value entered for the WireGuard Private Key. Gluetun was not configured for the VPN.` Cancel does the same, unless the box already showed an earlier value; then Deployrr keeps that value. After the message, install Gluetun again with your VPN details.
 6. Wait up to 60 seconds. Deployrr waits for Gluetun to connect to the VPN. Look for this:
 
    ```txt
    VPN connected successfully!
    Public IP: ...
+   Gluetun configuration complete
    ```
 
    Note the public IP. You use it later.
 
-If you see `Timed out after 60s. Could not verify VPN connection.`, Gluetun did not connect. Read its log:
+If you see `Timed out after 60s. Could not verify VPN connection.`, Gluetun did not connect. Deployrr then shows `Gluetun is installed but the VPN is not connected.` instead of `Gluetun configuration complete`. Read Gluetun's log:
 
 ```bash
 sudo docker logs gluetun
@@ -97,10 +98,13 @@ sudo docker logs gluetun
 With the [Deployrr bash aliases](/using-deployrr/bash-aliases/): `dlogs gluetun`. It keeps following the log; press Ctrl+C to stop.
 
 :::caution
-After a time-out, Gluetun counts as installed. The qBittorrent VPN install in step 4 then goes ahead even though the VPN isn't connected. Fix your VPN details and get `VPN connected successfully!` before you go on. See [If Gluetun doesn't connect](#if-gluetun-doesnt-connect).
+After a time-out or an empty key, address, username or password box, Gluetun still counts as installed. The qBittorrent VPN install in step 4 can then go ahead even though the VPN isn't connected. Fix your VPN details and get `VPN connected successfully!` before you go on. See [If Gluetun doesn't connect](#if-gluetun-doesnt-connect).
 :::
 
-At the end, Deployrr shows a **Gluetun - Installation Notes** box. It says you can route other containers through Gluetun by adding `network_mode: service:gluetun` to their compose configuration. You don't need that for qBittorrent VPN. Its install does it for you. To do it for an app of your own, see [Route another app through Gluetun](#route-another-app-through-gluetun). To keep the VPN in one country, see [Choose a VPN country or server](#choose-a-vpn-country-or-server).
+At the end, Deployrr shows a **Gluetun - Installation Notes** box with two notes, even when the VPN didn't connect:
+
+- You can route other containers through Gluetun by adding `network_mode: service:gluetun` to their compose configuration. You don't need that for qBittorrent VPN. Its install does it for you. To do it for an app of your own, see [Route another app through Gluetun](#route-another-app-through-gluetun).
+- Gluetun allows advanced settings, such as picking VPN countries, with a link to the Gluetun Docker guide. To keep the VPN in one country, see [Choose a VPN country or server](#choose-a-vpn-country-or-server).
 
 ### 3. Set your Downloads Folder
 
@@ -221,7 +225,7 @@ Use this when the provider name or a key, address or password was wrong. Your qB
    sudo nano YOUR_DOCKER_FOLDER/.env
    ```
 
-3. Correct the lines from the table. Keep each value in single quotes, as Deployrr writes them, for example `GLUETUN_WIREGUARD_PRIVATE_KEY='YOUR_KEY'`. If a line is missing (for example because you cancelled a box during the install), add it. See [Edit .env values and secrets](/using-deployrr/edit-env-and-secrets/).
+3. Correct the lines from the table. By hand, keep each value in single quotes, as Deployrr writes them, for example `GLUETUN_WIREGUARD_PRIVATE_KEY='YOUR_KEY'`. The .env Editor adds the quotes for you and moves the line you saved to the end of `.env`. It refuses a value that contains a single quote (`'`) and changes nothing. If a line is missing (for example because you cancelled a box during the install), add it by hand. See [Edit .env values and secrets](/using-deployrr/edit-env-and-secrets/).
 4. Recreate Gluetun: **Tools** > **Stack Manager** > **Recreate** and pick `gluetun`. With the aliases: `dcrec gluetun`.
 5. Check that it connected. This prints a line when it did:
 
