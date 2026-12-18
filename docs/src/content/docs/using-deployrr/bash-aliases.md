@@ -25,7 +25,7 @@ videos:
 further_reading:
   - title: "UDMS part 13: Docker commands and bash aliases"
     url: https://www.simplehomelab.com/udms-13-docker-and-docker-compose-commands/
-last_reviewed: 2026-11-13
+last_reviewed: 2026-12-18
 status: current
 old_paths: ["/operating-system/bash-aliases-explained"]
 sources: []
@@ -47,7 +47,12 @@ Setting up the aliases needs a Basic, Plus or Pro license. See [Licenses](/getti
 
 After this, the line reads `Setup Anand's Bash Aliases - DONE`.
 
-If the aliases are already set up, Deployrr shows `It appears that Docker Bash Aliases is already setup.` and changes nothing.
+If the aliases are already set up, running **Bash Aliases** again checks for a newer alias file:
+
+- If yours is current, Deployrr shows `Bash Aliases are already set up and up to date.` and changes nothing.
+- If your file differs from Deployrr's current one, for example because a newer one is out or you edited yours, an **Update Bash Aliases** box asks whether to update it. Choose **Yes** to replace the file. This also replaces your own edits. Your old file is kept next to it as `udms_bash_aliases.bak`, so you can copy any changes you made back in. Choose **No** to keep your current file. Then open a new terminal or SSH session to use the new aliases.
+
+If you set up the aliases before Deployrr v6.0.43, run **Bash Aliases** again and choose **Yes**. The older file always looks in `/home/YOUR_USER/docker`, and `csbrestart` and `aliases` don't work as described on this page.
 
 If you see a **Requirements Not Met** box instead, complete the items it lists first. They are usually steps in **Prerequisites**.
 
@@ -61,10 +66,10 @@ If you set up the Docker aliases with an older version of Deployrr, Deployrr mov
 
 - The alias file is `shared/config/udms_bash_aliases` inside your Docker folder. Deployrr recommends `/home/YOUR_USER/docker` as the Docker folder, but you choose it in **Prerequisites** > **Docker Folder**, so yours may be elsewhere.
 - Deployrr adds a short block to your `~/.bashrc` that loads the file. The block starts with the comment `# Anand's UDMS Bash Aliases added by Deployrr`. If you were moved over from the older aliases, it reads `UDMS Bash Aliases added by Deployrr`.
-- Deployrr also adds a block to `~/.bash_profile`, starting with `# Sourcing .bashrc (added by Deployrr)`, so login shells load `~/.bashrc`. If you had no `~/.bash_profile`, Deployrr creates it.
-- Both blocks go into the home folder of the Linux user you set up Deployrr for, and they work in the bash shell only.
+- Login shells, such as an SSH login, must also load `~/.bashrc`. Bash reads only the first of `~/.bash_profile`, `~/.bash_login` and `~/.profile` that exists. Deployrr adds a block starting with `# Sourcing .bashrc (added by Deployrr)` to that file. If that file is `~/.profile` and it already loads `~/.bashrc` (the Debian and Ubuntu default), Deployrr adds nothing. Only if you have none of the three files does Deployrr create `~/.bash_profile`.
+- These blocks go into the home folder of the Linux user you set up Deployrr for, and they work in the bash shell only.
 
-The alias file always uses `/home/YOUR_USER/docker` as the Docker folder. If you chose a different folder, see [Your Docker folder is somewhere else](#your-docker-folder-is-somewhere-else).
+The alias file finds your Docker folder from its own location, two folders up from `shared/config`. So the aliases work with the Docker folder you chose in **Prerequisites**. If they look in the wrong place, see [Aliases look in the wrong Docker folder](#aliases-look-in-the-wrong-docker-folder).
 
 To understand how an alias file works, read [UDMS part 13: Docker commands and bash aliases](https://www.simplehomelab.com/udms-13-docker-and-docker-compose-commands/) (manual setup; it uses `~/.bash_aliases`, not the Deployrr alias file).
 
@@ -155,11 +160,12 @@ These work only if you installed CrowdSec with Deployrr. See [Block bad visitors
 | `csfbstart` | Starts the firewall bouncer. |
 | `csfbstop` | Stops the firewall bouncer. |
 | `csfbrestart` | Restarts the firewall bouncer. |
+| `csbrestart` | Restarts both bouncers: Traefik first, which reloads the Traefik bouncer plugin, then the firewall bouncer. |
 | `tailkern` | Follows the kernel log. |
 | `tailauth` | Follows the login (auth) log. |
 | `tailcsfb` | Follows the firewall bouncer log. |
 
-The alias file also defines `csbrestart`, but in the current version it fails with `command not found`. Use `csfbrestart` to restart the firewall bouncer instead.
+In an alias file from before Deployrr v6.0.43, `csbrestart` doesn't work. [Update the alias file](#turn-on-the-aliases), or use `csfbrestart` to restart the firewall bouncer.
 
 ## Moving around and files
 
@@ -295,7 +301,7 @@ The alias file also defines `csbrestart`, but in the current version it fails wi
 | `reload` | Reloads `~/.bashrc` so changes take effect. |
 | `bashrc` | Opens `~/.bashrc` in nano. |
 | `hosts` | Opens `/etc/hosts` in nano. Asks for your `sudo` password. |
-| `aliases` | Opens `~/.bash_aliases` in nano. This is a different file from the Deployrr alias file. |
+| `aliases` | Opens the Deployrr alias file, `shared/config/udms_bash_aliases` in your Docker folder, in nano. In an alias file from before Deployrr v6.0.43, it opens `~/.bash_aliases` instead. |
 
 These open nano. The **Tools** > **Preferred Editor** setting (nano, vim or vi) applies inside Deployrr, for example in the Secrets Editor, not to these aliases. See [Edit .env values and secrets](/using-deployrr/edit-env-and-secrets/).
 
@@ -353,11 +359,15 @@ No output means the block is missing for the user you are logged in as. Common r
 
 `sudo` doesn't know your aliases. Run the alias without `sudo`. Aliases that need it, such as `dps` and `dcup`, already include `sudo` and ask for your password.
 
-### Your Docker folder is somewhere else
+### Aliases look in the wrong Docker folder
 
-The alias file uses `/home/YOUR_USER/docker` as the Docker folder, even when you chose another folder in **Prerequisites**. Then `cdd`, `traefiklogs` and every `dc` alias look in the wrong place. For example, `dcup` says the Compose file doesn't exist.
+If `cdd`, `traefiklogs` or the `dc` aliases look in the wrong place (for example, `dcup` says the Compose file doesn't exist), check these:
 
-To fix it, set your folder after Deployrr's block:
+- Your alias file is from before Deployrr v6.0.43. That file always uses `/home/YOUR_USER/docker`. Run **System** > **Bash Aliases** again and choose **Yes** to update it (Basic, Plus or Pro). See [Turn on the aliases](#turn-on-the-aliases).
+- You set `DOCKER_FOLDER` yourself in `~/.bashrc`, for example with the steps below. The alias file keeps a value that is already set, so fix or remove that line.
+- You moved the Docker folder. See [You moved the Docker folder](#you-moved-the-docker-folder).
+
+If you can't update the alias file, for example because your license now shows Free, set your folder after Deployrr's block:
 
 1. Back up the file: `cp ~/.bashrc ~/.bashrc.bak`
 2. Open `~/.bashrc` (the `bashrc` alias opens it in nano).
@@ -372,44 +382,52 @@ To fix it, set your folder after Deployrr's block:
 
 ### You moved the Docker folder
 
-The block in `~/.bashrc` loads the alias file by its full path. After you move the Docker folder, that path is wrong and the aliases stop loading without an error. Open `~/.bashrc`, change the path inside Deployrr's block to the new place of `shared/config/udms_bash_aliases`, and set `DOCKER_FOLDER` as in the section above. See [Move your data to another disk](/storage/move-data-to-another-disk/).
+The block in `~/.bashrc` loads the alias file by its full path. After you move the Docker folder, that path is wrong and the aliases stop loading without an error. Open `~/.bashrc` and change the path inside Deployrr's block to the new place of `shared/config/udms_bash_aliases`. A current alias file then finds the new Docker folder itself. With an alias file from before Deployrr v6.0.43, or if you set `DOCKER_FOLDER` yourself, also set `DOCKER_FOLDER` as in the section above. See [Move your data to another disk](/storage/move-data-to-another-disk/).
 
 ### Programs in `~/.local/bin` stopped working over SSH
 
-On a default Debian or Ubuntu setup, `~/.profile` adds `~/bin` and `~/.local/bin` to your PATH. Bash skips `~/.profile` when `~/.bash_profile` exists. If Deployrr created `~/.bash_profile`, programs installed there (for example with `pipx`) can give "command not found" after you log in again.
+On a default Debian or Ubuntu setup, `~/.profile` adds `~/bin` and `~/.local/bin` to your PATH. Bash skips `~/.profile` when `~/.bash_profile` exists. Before v6.0.43, Deployrr created `~/.bash_profile` even when you had a `~/.profile`, so programs installed in `~/.local/bin` (for example with `pipx`) can give "command not found" after you log in again. Current versions no longer do this, but they don't remove a file an older version created.
 
-1. Check that your `~/.profile` loads `~/.bashrc`: `grep -n bashrc ~/.profile`. The Debian and Ubuntu default does.
-2. Back up the file: `cp ~/.bash_profile ~/.bash_profile.bak`
-3. Open `~/.bash_profile` and replace Deployrr's block (the comment line and the 3 lines after it) with:
+1. Run `cat ~/.bash_profile`. Go on only if it holds Deployrr's block (`# Sourcing .bashrc (added by Deployrr)` and the 3 lines after it) and you also have a `~/.profile`.
+2. Back up the file: `cp ~/.bash_profile ~/.bash_profile.bak`. **Tools** > **Backups** doesn't include your home folder.
+3. Run `grep bashrc ~/.profile`. If it prints a line (the Debian and Ubuntu default) and the file holds nothing but Deployrr's block, delete it: `rm ~/.bash_profile`. Your aliases still load through `~/.profile`.
+4. If it prints nothing, or you added your own lines to `~/.bash_profile`, keep the file. Replace Deployrr's block with these two lines, and keep your own lines below them:
 
    ```bash
-   if [ -f ~/.profile ]; then
-       . ~/.profile
-   fi
+   [ -f ~/.profile ] && . ~/.profile
+   [ -f ~/.bashrc ] && . ~/.bashrc
    ```
 
-4. Open a new SSH session and keep this one open until both the aliases (`dps`) and your programs work there.
+5. Open a new SSH session and keep this one open until both the aliases (`dps`) and your programs work there. To undo, run `cp ~/.bash_profile.bak ~/.bash_profile`.
 
 ## Remove the aliases or set them up again
 
 :::caution
-A mistake in `~/.bashrc` or `~/.bash_profile` can break your logins. Back up both files first and keep your current SSH session open until a new one works.
+A mistake in `~/.bashrc` or your login file can break your logins. Back up the files first and keep your current SSH session open until a new one works.
 :::
 
-1. Back up the files:
+1. Find the login file that holds Deployrr's second block. It prints nothing if Deployrr didn't add one:
+
+   ```bash
+   grep -l "added by Deployrr" ~/.bash_profile ~/.bash_login ~/.profile 2>/dev/null
+   ```
+
+2. Back up `~/.bashrc` and the file the command printed, for example:
 
    ```bash
    cp ~/.bashrc ~/.bashrc.bak
    cp ~/.bash_profile ~/.bash_profile.bak
    ```
 
-2. Open `~/.bashrc` and delete Deployrr's block: the line `# Anand's UDMS Bash Aliases added by Deployrr` and the 3 lines after it.
-3. Open `~/.bash_profile` and delete the line `# Sourcing .bashrc (added by Deployrr)` and the 3 lines after it. If the file is now empty and you didn't have it before, you can delete it with `rm ~/.bash_profile`.
-4. Open a new SSH session and check that you can log in and that `dps` now gives "command not found".
+3. Open `~/.bashrc` and delete Deployrr's block: the line `# Anand's UDMS Bash Aliases added by Deployrr` and the 3 lines after it.
+4. If step 1 printed a file, open it and delete the line `# Sourcing .bashrc (added by Deployrr)` and the 3 lines after it. If that file is `~/.bash_profile`, it is now empty and you didn't have it before, you can delete it with `rm ~/.bash_profile`.
+5. Open a new SSH session and check that you can log in and that `dps` now gives "command not found".
 
 The alias file in `shared/config` can stay. It does nothing on its own.
 
-To run **Bash Aliases** again, remove the block from `~/.bashrc` as above. Then start Deployrr and open **System** so the menu reloads. Now **Bash Aliases** runs again instead of showing the already set up message.
+To get a newer alias file, just run **Bash Aliases** again. See [Turn on the aliases](#turn-on-the-aliases).
+
+To run the whole setup again, remove the block from `~/.bashrc` as above. Then start Deployrr and open **System** so the menu reloads. Now **Bash Aliases** runs the full setup instead of only checking the alias file. The full setup replaces `udms_bash_aliases` without keeping a copy, so copy your own edits first.
 
 ## Next steps
 

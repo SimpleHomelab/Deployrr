@@ -262,15 +262,15 @@ An app that only runs on some kinds of server stops with this message in the ter
 
 ```txt
 ✗ System type not compatible
-[REQUIRED] Compatible with: Bare Metal VPS Virtual Machine Privileged LXC
+[REQUIRED] Compatible with: Barebones, VPS, Virtual Machine, Privileged LXC
 [CURRENT] Your system: Unprivileged LXC
 ```
 
 In v6, only Kasm has this limit. `[CURRENT]` is what you picked in **Prerequisites** > **System Type**.
 
 - If that choice is wrong, select **Prerequisites** > **System Type** again and pick the type that matches your server. Then start the install again.
-- If you really run an Unprivileged LXC, Kasm can't run there. Use a VM or a VPS for Kasm.
-- If Kasm stops on a **Virtual Machine**, **Privileged LXC** or **Barebones** server, follow the steps in [Run Deployrr in a Proxmox LXC container: Kasm](/host/proxmox-lxc/#kasm).
+- If you really run an Unprivileged LXC, Kasm can't run there. Use a privileged LXC, a VM or a VPS for Kasm.
+- If Kasm stops on a **Virtual Machine**, **Privileged LXC** or **Barebones** server, your Deployrr is older than v6.0.43. [Update Deployrr](/getting-started/updating-deployrr/) and start the install again. See [Run Deployrr in a Proxmox LXC container: Kasm](/host/proxmox-lxc/#kasm).
 
 ## How it differs from License Required
 

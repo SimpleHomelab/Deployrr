@@ -383,5 +383,5 @@ sudo docker compose --profile all -f DOCKER_FOLDER/docker-compose-HOSTNAME.yml e
 ```
 
 :::caution
-`csbrestart` is meant to restart both bouncers. Its first part fails with `command not found`, then `csfbrestart` still runs. So it restarts only the Firewall Bouncer. To restart Traefik, which loads the Traefik Bouncer, run `sudo docker restart traefik`. That workaround is general Docker, not a Deployrr alias.
+`csbrestart` restarts both bouncers: it restarts Traefik, which reloads the Traefik Bouncer, then the Firewall Bouncer. In an alias file from before Deployrr v6.0.43, it doesn't restart Traefik. [Update the alias file](/using-deployrr/bash-aliases/#turn-on-the-aliases), or restart Traefik with `sudo docker restart traefik`.
 :::

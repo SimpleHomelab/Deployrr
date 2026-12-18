@@ -180,7 +180,7 @@ You see `1/3 Removing Deployrr configuration`, `2/3 Clearing cache files`, `3/3 
 
 - All app containers and images. Your apps keep running.
 - Your Docker folder, with compose files, `.env`, app data, secrets and Traefik rules.
-- The lines Deployrr added to `~/.bashrc` and `~/.bash_profile`. They sit in blocks marked `Bash Aliases added by Deployrr` and `Sourcing .bashrc (added by Deployrr)`.
+- The lines Deployrr added to `~/.bashrc` and possibly to one login file (`~/.bash_profile`, `~/.bash_login` or `~/.profile`). They sit in blocks marked `Bash Aliases added by Deployrr` and `Sourcing .bashrc (added by Deployrr)`.
 - Possibly the `/usr/local/bin/deployrr` link, which now points to nothing. Check with `ls -l /usr/local/bin/deployrr`.
 - Docker itself and the packages Deployrr installed.
 - Mounts you added. To remove them, see [SMB and NFS mounts](/storage/smb-nfs-mounts/) or [Rclone SMB setup](/storage/rclone-smb-setup/).
@@ -208,7 +208,7 @@ These steps delete files and stop your apps. Back up your Docker folder first. S
    ```
 
 3. Open `~/.bashrc` in a text editor and delete the lines Deployrr added.
-4. Open `~/.bash_profile` and delete the lines Deployrr added.
+4. Open the login file that holds the `Sourcing .bashrc (added by Deployrr)` block and delete those lines. See [Remove the aliases](/using-deployrr/bash-aliases/#remove-the-aliases-or-set-them-up-again) to find it. If no file has the block, skip this step.
 5. Delete the Docker folder only when your backup is safe and you no longer need the app data.
 
 ### Install Deployrr again later
