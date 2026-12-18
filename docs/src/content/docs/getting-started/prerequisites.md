@@ -33,7 +33,7 @@ videos:
     start: 620
     title: "Docker on Proxmox LXC: creating a non-root user and adding it to sudo"
     note: "Manual Docker Compose setup. Deployrr does these steps for you; use it to understand what happens."
-last_reviewed: 2026-11-13
+last_reviewed: 2026-12-18
 status: current
 old_paths: []
 sidebar:
@@ -131,11 +131,11 @@ The last line asks whether you have read and accept them.
 
 | System | Packages |
 | --- | --- |
-| Debian and Ubuntu | git, html2text, acl, apache2-utils, net-tools, apt-transport-https, ca-certificates, gnupg, lsb-release, argon2, pwgen, libnss-resolve, ufw, zip, unzip, nano, dos2unix, pciutils, lshw |
+| Debian and Ubuntu | git, html2text, acl, apache2-utils, net-tools, apt-transport-https, ca-certificates, gnupg, lsb-release, argon2, pwgen, libnss-resolve, ufw, zip, unzip, nano, dos2unix, pciutils, lshw, psmisc (optional) |
 | Arch and Manjaro | git, python-html2text, acl, apache, net-tools, ca-certificates, gnupg, argon2, pwgen, systemd-resolvconf, ufw, zip, unzip, nano, dos2unix, pciutils, lshw, psmisc |
 | Fedora, RHEL and similar | git, python3-html2text, acl, httpd-tools, net-tools, ca-certificates, gnupg2, argon2, pwgen, systemd-resolved, zip, unzip, nano, dos2unix, pciutils, lshw, psmisc |
 
-On Debian and Ubuntu, software-properties-common is optional. Deployrr skips it if your system does not offer it. On Fedora and RHEL, it adds the EPEL repository first.
+On Debian and Ubuntu, software-properties-common and psmisc are optional. Deployrr skips them if your system does not offer them. On Fedora and RHEL, it adds the EPEL repository first.
 
 This step installs `ufw` but does not turn it on. App installs may add firewall rules, but they only take effect if you enable `ufw` yourself. See [Firewall on a VPS](/networking/ufw-firewall-vps/).
 
@@ -244,7 +244,7 @@ If you already have a Docker folder and pick a different path, Deployrr does not
 
 **What it asks.** The same kind of info box and folder browser. The box says this is where backups from **Tools** > **Backups** are saved. It suggests `/home/YOUR_USERNAME/docker_backups`.
 
-**What to pick.** A folder with enough free space. Use a different disk than your Docker folder if you can.
+**What to pick.** A folder with enough free space, outside your Docker folder. Use a different disk than your Docker folder if you can.
 
 **What it changes.** It creates the folder if it does not exist.
 
@@ -271,15 +271,17 @@ The `.env` file gets your user and group IDs, your username, your timezone, your
 
 | Choice | What happens |
 | --- | --- |
-| **Recreate** (`Delete existing and create new folder`) | Deletes the existing content and builds from scratch. If your Backups folder exists, Deployrr first copies the Docker folder to it as `docker_backup_DATE_TIME`. |
-| **Reuse** (`Keep appdata, .env, secrets, and custom.yml`) | Keeps `appdata`, `.env` and `secrets`, removes everything else, then builds the new files. The kept items sit in the Backups folder for a moment. It needs a Backups folder that exists. Without one, it stops and says a Backups folder is needed. |
+| **Recreate** (`Delete existing and create new folder`) | Deletes the existing content and builds from scratch. If your Backups folder exists, Deployrr first copies the Docker folder to it as `docker_backup_DATE_TIME`. If that copy fails, nothing is deleted. Without a Backups folder, a **No Backup Copy** box asks if you want to delete anyway. It defaults to **No**. |
+| **Reuse** (`Keep appdata, .env, secrets, and custom.yml`) | Keeps `appdata`, `.env`, `secrets` and your `custom.yml` where they are, removes everything else, then builds the new files. |
 | **Exit** (`Make no changes`) | Makes no changes. |
 
 If the Environment is already `DONE`, you first see a warning that you may break installed apps. Select **Yes** only if you mean to continue.
 
 :::caution
-Both **Reuse** and **Recreate** remove the old main compose file and the compose files of apps you installed. **Recreate** also deletes `appdata`. Despite its label, **Reuse** writes a fresh `custom.yml` over yours. Copy your `custom.yml` somewhere safe first. Without a Backups folder, there is no automatic copy. Take a snapshot or a backup before you choose either one.
+Both **Reuse** and **Recreate** remove the old main compose file and the compose files of apps you installed. **Recreate** also deletes `appdata` and `custom.yml`. Without a Backups folder, there is no automatic copy. Take a snapshot or a backup before you choose either one.
 :::
+
+If your Backups folder is inside the Docker folder, both **Reuse** and **Recreate** stop and change nothing. Set a Backups folder outside the Docker folder in **Backups Folder**, move your backups there, then run **Environment** again.
 
 If you see an error that the compose file is malformed, see [Compose file is malformed](/docker/compose-malformed/).
 
@@ -291,9 +293,9 @@ To understand how the folders, permissions and `.env` file fit together, read [U
 
 **What it asks.** `Enter the Docker Host IP (LAN IP or WAN IP for VPS):` Deployrr fills in the IP it detects.
 
-**What to pick.** The IP address other devices use to reach this server. On a home network, use the LAN IP. On a VPS, use the public IP. [Give the server a fixed address](/host/fixed-ip/) first, so it does not change.
+**What to pick.** The IP address other devices use to reach this server. On a home network, use the LAN IP. On a VPS, use the public IP. [Give the server a fixed address](/host/fixed-ip/) first, so it does not change. It must be an IPv4 address, such as `192.168.1.10`. An empty or invalid entry is not saved. The box says what is wrong and asks again.
 
-**What it changes.** It saves the address in your `.env` file. Your compose files use it.
+**What it changes.** It saves the address in your `.env` file and in Deployrr's settings. Your compose files use it.
 
 **Done status.** Your IP in green. You can rerun it any time. The final box says so. If the server's IP changes after you installed apps, also follow [Change the server IP](/host/change-server-ip/).
 
@@ -315,7 +317,7 @@ To understand how the folders, permissions and `.env` file fit together, read [U
 
 1. The system clock matches real time. If it is off by more than 10 seconds, you see **Time Synchronization Error** and the step stops. Fix the clock on the host, for example with NTP or `timedatectl`, then rerun. A wrong clock breaks certificates and logins. If the time service cannot be reached, you see a warning and the check is skipped.
 2. The user from **Username** exists.
-3. Docker is installed. On Debian, Ubuntu and Arch, Deployrr installs and starts it if it is missing. If it is already installed, you see `Would you like to check and update your system? (Y/n)`. Type `y` to update all system packages now. Pressing Enter or any other key skips the update.
+3. Docker is installed. On Debian, Ubuntu and Arch, Deployrr installs and starts it if it is missing. If it is already installed, you see `Would you like to check and update your system? (y/N)`. Type `y` to update all system packages now. Pressing Enter or any other key skips the update.
 4. The Docker service is running.
 5. The Docker network address is found and saved to `.env`.
 

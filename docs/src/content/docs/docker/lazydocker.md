@@ -166,7 +166,7 @@ These keys are general Lazydocker behaviour.
 Deployrr does not pin a Docker version, and it does not check which version you run.
 
 - On the Docker side, **Prerequisites** > **System Checks** only checks that Docker is installed and running. If Docker is missing, it installs it with Docker's install script, or from Docker's apt repository if that script fails. On Arch, it installs Docker from the Arch repos.
-- If Docker is already installed, System Checks asks "Would you like to check and update your system? (Y/n)". Only **Y** runs a full system update on Debian, Ubuntu and Arch. Any other answer, including Enter, skips it. The update can also move Docker to a newer version.
+- If Docker is already installed, System Checks asks "Would you like to check and update your system? (y/N)". Only `y` or `Y` runs a full system update on Debian, Ubuntu and Arch. Any other answer, including Enter, skips it. The update can also move Docker to a newer version.
 
 So a new server gets whatever Docker version Docker's script or the Arch repos provide that day, and an older server can move to a new major version after a system update.
 
