@@ -19,7 +19,7 @@ videos:
     start: 637
     title: "Deployrr 5 walkthrough: Server IP in the Prerequisites menu"
     note: "Shows Deployrr v5. Menus and steps differ in v6."
-last_reviewed: 2026-11-14
+last_reviewed: 2026-12-18
 status: current
 old_paths: ["/using-deployrr/change-server-ip"]
 sources: []
@@ -27,7 +27,7 @@ sidebar:
   order: 4
 ---
 
-Use the **Change Server IP** tool when your server gets a new IP address. This happens after a DHCP change, after a router swap, or after you [move to a new server](/using-deployrr/move-to-new-server/). The tool saves the new IP and swaps it into your Dashboard and Traefik file provider files. It does nothing else, so this page also lists what you still do by hand.
+Use the **Change Server IP** tool when your server gets a new IP address. This happens after a DHCP change, after a router swap, or after you [move to a new server](/using-deployrr/move-to-new-server/). The tool saves the new IP and swaps it into your Dashboard, including apps you added with Dashify, and your Traefik file provider files. It does nothing else, so this page also lists what you still do by hand.
 
 ## Before you start
 
@@ -37,7 +37,7 @@ Use the **Change Server IP** tool when your server gets a new IP address. This h
 - [Give the server a fixed IP](/host/fixed-ip/) so it does not change again. Set a DHCP reservation in your router, or a static IP in the operating system. This is not a Deployrr step.
 
 :::caution
-The tool does a plain find and replace of the old IP text in your files. An old IP of `192.168.1.5` also matches inside `192.168.1.50` and changes it too. Type each IP exactly, with no spaces, slashes or port. Back up first, then check the files afterwards.
+The tool replaces the old IP everywhere it appears in those files. It changes only the exact address: an old IP of `192.168.1.5` does not touch `192.168.1.50`. Back up first, then check the files afterwards.
 :::
 
 ## If Deployrr runs in a Proxmox LXC container
@@ -90,33 +90,32 @@ Traefik reads only the `rules/HOSTNAME` folder. The `HOSTNAME-backup` folder sit
 
 1. Start Deployrr.
 2. Select **Tools**.
-3. Select **Change Server IP**. Its description reads "Adapt Deployrr to a new server IP" and shows the IP Deployrr has saved now.
-4. In the **Docker Environment Variables** box, read "Enter the new Docker Host IP (LAN IP or WAN IP for VPS):". The box shows the current IP.
-5. Type the new IP and select **OK**. Use the LAN IP of the server, or the public IP if the server is a VPS.
+3. Select **Change Server IP**. Its description reads "Adapt Deployrr to a new server IP" and shows the server IP Deployrr uses now.
+4. At "Enter the previous (current) Docker Host IP:", check the IP. The box is filled in with the server IP Deployrr uses now. If that is not the old IP that is in your files, type the old IP. Select **OK**.
+5. At "Enter the new Docker Host IP (LAN IP or WAN IP for VPS):", type the new IP and select **OK**. Use the LAN IP of the server, or the public IP if the server is a VPS.
 
-   Deployrr saves the new IP right away, as `SERVER_LAN_IP` in the `.env` file in your Docker folder. If you stop at a later step, the new IP stays saved.
+   Both boxes take a plain IPv4 address only, such as `192.168.1.60`, with no slash or port. Spaces are removed. If a box is empty, you see "The IP address can't be empty." If the entry is not an IPv4 address, you see that it "is not a valid IPv4 address". The box then asks again.
 
-   If you select **Cancel**, nothing changes and the tool stops. If you leave the box empty and select **OK**, the tool also stops, but the saved IP is cleared. Run the tool again and enter the IP.
+   If both IPs are the same, you see "The new IP is the same as the previous IP. Nothing to change." and go back to **Tools**.
 
-6. At "Enter the previous Docker Host IP", type the old IP.
+6. Read the **Update Service IP** box. It says Deployrr will update the IP for services in the Deployrr Dashboard and in all Traefik file providers to the new IP.
+7. Select **Yes**. Nothing is saved before this step. If you select **Cancel** in either IP box, or **No** here, you go back to **Tools** and nothing changes.
+8. Read the lines Deployrr prints. See the next section.
+9. Read "Going back to the menu in 60 seconds. Or, press OK to go back now...". Press Enter, or wait, to go back to **Tools**. There is no final success message.
 
-   If it is empty or the same as the new IP, you see "Invalid input. Previous IP cannot be empty or the same as the new IP." and go back to **Tools**.
+Deployrr saves the new IP in two places: as `SERVER_LAN_IP` in the `.env` file in your Docker folder, and in its own settings. You don't need to run **Prerequisites** > **Server IP** afterwards.
 
-7. Read the **Update Service IP** box. It says Deployrr will update the IP for services in the Deployrr Dashboard and in all Traefik file providers.
-8. Select **Yes**. If you select **No**, you go back to **Tools**. The Dashboard and rules files stay as they are, but the new IP from step 5 stays saved in `.env`.
-9. Read the lines Deployrr prints. See the next section.
-10. Press Enter, or wait a few seconds, to go back to **Tools**. There is no final success message.
-11. Go to **Prerequisites** > **Server IP**. Enter the new IP and select **OK**. You see "Server IP set to NEW_IP."
-
-    The box is already filled in with the new IP, so you can just select **OK**. Deployrr keeps a second copy of the server IP in its own settings, and Change Server IP does not update it. Without this step, the **Server IP** entry in **Prerequisites** keeps showing the old IP. Your apps and a rerun of **Environment** still use the new IP from `.env`. To see the Server IP entry in Prerequisites, watch [Deployrr 5 walkthrough: Server IP at 10:37](https://youtu.be/rdqbAr0TFnQ?t=637) (shows Deployrr v5; menus and steps differ in v6).
+:::note[If you used Change Server IP before v6.0.43]
+Older versions saved the new IP only in `.env`, not in Deployrr's own settings. Menus and later installs could then use the old IP again. Go to **Prerequisites** > **Server IP**, check that the box shows your current IP, and select **OK** once. If the Dashboard or the Traefik rules files still show the old IP, run **Tools** > **Change Server IP** again and type the old IP in the first box.
+:::
 
 ### Read the output
 
-First you see "Updating Deployrr Dashboard services file...", with one of these lines for the `services.yaml` file:
+First you see `[INFO] Server IP saved: NEW (was OLD)`. Then you see "Updating Deployrr Dashboard services file...", with one of these lines for the `services.yaml` file:
 
 | Line | Meaning |
 | --- | --- |
-| `[INFO] Updated OLD to NEW in FILE.` | The old IP was in the file and is replaced. |
+| `[INFO] Updated OLD to NEW in FILE.` | The old IP text was found in the file and the exact address is replaced. If the file held only a longer address, such as `192.168.1.50` for an old IP of `192.168.1.5`, nothing changed. |
 | `[INFO] No occurrence of OLD found in FILE.` | The file did not contain the old IP. Nothing changed. |
 | `[WARNING] FILE does not exist. No update performed.` | You have no Dashboard installed. |
 
@@ -129,6 +128,8 @@ Then you see "Updating Traefik file providers...". Deployrr checks the `app-*.ym
 | `[WARNING] FOLDER does not exist or contains no app-*.yml files. No update performed.` | You have no such files. |
 
 Only files named `app-*.yml` are changed. Other files in the rules folder, for example ones you named differently, are not.
+
+Last, if you added apps with **Tools** > **Dashify** and their entries held the old IP, one more `[INFO] Updated OLD to NEW in FILE.` line names Deployrr's own list of those apps. That way, a later **Tools** > **ReDash** keeps them on the new IP.
 
 "No occurrence" is normal for apps you installed from the Deployrr menu. Their rules files point at the Docker bridge address (usually `172.17.0.1`) and the app's host port, not at your LAN IP. Traefik is not on the app's Compose network, so it reaches the app that way. See [The networks in your Compose files](/using-deployrr/connecting-apps/#the-networks-in-your-compose-files). Files that do hold the old IP are usually ones you made with [Traefikify](/reverse-proxy/traefikify/) and pointed at this server's IP.
 
@@ -157,8 +158,7 @@ The tool does not touch anything outside the files above. Do these yourself:
 - Update firewall rules that name the old IP. See [UFW firewall on a VPS](/networking/ufw-firewall-vps/).
 - Update bookmarks that use the old IP.
 - Update other servers that point at this one. For example, the main server's Traefik may send traffic for a remote app to this server. See [Traefikify](/reverse-proxy/traefikify/) and [Multiple servers on one domain](/reverse-proxy/multi-server-same-domain/).
-- Update remote apps you added to the Dashboard.
-- Watch out for **Tools** > **ReDash**. It rebuilds the Dashboard and brings back the entries you added with Dashify from Deployrr's own list. That list is not updated, so a ReDash run can bring back the old IP for those entries. After a ReDash run, check `services.yaml` again and fix any old IP.
+- Update remote apps you added to the Dashboard by hand.
 
 ### Recreate apps that use the server IP
 
@@ -178,14 +178,15 @@ Deployrr keeps the server IP in two places: as `SERVER_LAN_IP` in the `.env` fil
 | Menu | What it changes |
 | --- | --- |
 | **Prerequisites** > **Server IP** | Both copies. No other file. |
-| **Tools** > **Change Server IP** | The `.env` copy, plus the old IP in the Dashboard `services.yaml` and the `app-*.yml` rules files. Not Deployrr's own copy. |
-| **Tools** > **.env Editor** | The `.env` copy only. See [Edit .env and secrets](/using-deployrr/edit-env-and-secrets/). |
+| **Tools** > **Change Server IP** | Both copies, plus the old IP in the Dashboard `services.yaml`, the `app-*.yml` rules files and the list of apps you added with Dashify. |
+| **Tools** > **.env Editor** | The `.env` copy only. It saves the value in single quotes and moves the variable to the end of `.env`. See [Edit .env and secrets](/using-deployrr/edit-env-and-secrets/). |
 
-So after a change, run **Change Server IP** and then **Prerequisites** > **Server IP**, as in the steps above. Editing `SERVER_LAN_IP` in the `.env` Editor alone leaves the Dashboard, the rules files and Deployrr's own copy on the old IP.
+So after a change, run **Change Server IP** as in the steps above. Editing `SERVER_LAN_IP` in the `.env` Editor alone leaves the Dashboard, the rules files and Deployrr's own copy on the old IP.
 
 ## Check it worked
 
 - In **Tools**, the **Change Server IP** description shows the new IP.
+- In **Prerequisites** > **Server IP**, the box is filled in with the new IP. Select **Cancel** to leave it as it is.
 - Your apps open in the browser at their usual addresses.
 - The links on your [Dashboard](/using-deployrr/dashboard/) work. If a link does not change, refresh the page.
 - If an app does not load, [check the Traefik logs](/reverse-proxy/check-traefik-logs/).
