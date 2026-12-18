@@ -26,7 +26,7 @@ related:
   - using-deployrr/stack-manager
   - using-deployrr/connecting-apps
   - reverse-proxy/nginx-proxy-manager
-last_reviewed: 2026-11-13
+last_reviewed: 2026-12-18
 status: current
 old_paths: ["/apps/port-already-in-use"]
 sources: []
@@ -263,10 +263,10 @@ You can also [reinstall the app](/using-deployrr/reinstall-app/) and answer the 
 
 Traefik and Nginx Proxy Manager (NPM) both need ports 80 and 443, so you can't run both at once.
 
-Traefik also needs ports 81 and 444. Traefik Preparation checks all four before it goes on. If one is taken, you see `Port 80 is occupied. This is needed for Traefik.` with the program that holds it, and the step stops. Stop that program, or move it to another port, then run the step again. This check doesn't cover UDP. Traefik also uses UDP 443 and 444.
+Traefik also needs ports 81 and 444. Traefik Preparation checks all four before it goes on. A port that your running Traefik already holds shows `Port 443 is used by Traefik` and passes, so you can run Preparation again while Traefik runs. If another program holds a port, you see `Port 80 is occupied. This is needed for Traefik.` with the program that holds it, and the step stops. Stop that program, or move it to another port, then run the step again. This check doesn't cover UDP. Traefik also uses UDP 443 and 444.
 
 - To install NPM, first set **Proxy** > **Proxy Type** to NPM. If you try to install NPM while Traefik runs, you see **Port Conflict - Cannot Install**. Stop or uninstall Traefik first.
-- When you switch **Proxy** > **Proxy Type** and the other proxy is running, Deployrr warns that its container must be stopped to avoid a conflict on ports 80 and 443. It offers to stop that container. It does not remove it. If the other proxy is not running, you don't see this box.
+- When you switch **Proxy** > **Proxy Type** and the other proxy is running, Deployrr warns that its container must be stopped to avoid a conflict on ports 80 and 443. It offers to stop that container. It does not remove it. If the other proxy is not running, you don't see this box. To use the other proxy again, set **Proxy Type** back to it. Unless your Setup Mode is Local, Deployrr then starts that stopped container for you. See [Switch between Traefik and NPM](/reverse-proxy/switch-traefik-npm/).
 
 NPM's ports 80 and 443 are fixed. Only its admin port can change. See [Nginx Proxy Manager](/reverse-proxy/nginx-proxy-manager/).
 
