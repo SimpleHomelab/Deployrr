@@ -26,7 +26,7 @@ further_reading:
     url: https://docs.docker.com/engine/release-notes/
   - title: "Reddit: Impossible to run docker"
     url: https://www.reddit.com/r/docker/comments/1op6e1a/impossible_to_run_docker/
-last_reviewed: 2026-11-09
+last_reviewed: 2026-12-18
 status: current
 old_paths: ["/operating-system/failed-to-create-shim-task-debian"]
 sources:
@@ -58,8 +58,9 @@ Both fixes lower your security. Fix 1 keeps you on an older package without newe
 How Deployrr affects this:
 
 - When Docker is not installed yet, **Prerequisites** > **System Checks** (described as "System and Docker Checks") installs it with Docker's own install script. That gets the newest `containerd.io`.
-- When Docker is already installed, System Checks asks "Would you like to check and update your system? (Y/n)". If you press `Y`, it updates all your operating system packages. Pressing Enter skips the update. A normal update respects a held package, so fix 1 survives it.
-- If System Checks has to install Docker again, Deployrr shows "Unholding containerd.io..." and installs the newest version. Apply fix 1 again afterwards. This also happens if Docker was stopped when you started Deployrr. See [System Checks failed](/getting-started/system-checks-failed/#check-and-re-apply-held-packages).
+- When Docker is already installed, System Checks asks "Would you like to check and update your system? (y/N)". Type `y` to update all your operating system packages. Pressing Enter skips the update. A normal update respects a held package, so fix 1 survives it.
+- If Docker is installed but stopped, System Checks shows "Docker is installed but not running. Starting Docker service..." and starts it. It does not reinstall Docker, so your hold stays.
+- If System Checks has to install Docker, for example because it is missing, it first shows "Checking for held packages..." and removes the hold on your Docker packages ("Unholding containerd.io..."). It then installs the newest versions. Apply fix 1 again afterwards. See [System Checks failed](/getting-started/system-checks-failed/#check-and-re-apply-held-packages).
 - In **Prerequisites** > **System Type**, choose "Unprivileged LXC" or "Privileged LXC" to match your container.
 
 ## Fix

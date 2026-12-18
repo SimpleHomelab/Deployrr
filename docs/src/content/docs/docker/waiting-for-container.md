@@ -104,7 +104,7 @@ The container did not reach the running state in time. There are a few common re
 - A helper container the app depends on is not running or is not healthy.
 - Docker was installed before you used Deployrr, for example from snap or from your operating system's own repositories, and it is too old. Deployrr's app commands use Docker Compose profiles. An old Docker Compose (such as the old `docker-compose` with a hyphen) does not know them and fails with `unknown flag: --profile`. This is general Docker behaviour, not a Deployrr message.
 
-Deployrr does not replace a Docker it finds, and it does not check the Docker version or where Docker came from. If Docker is already there, **Prerequisites** > **System Checks** reports `Docker already installed` and asks "Would you like to check and update your system? (Y/n):". That runs a normal system package update. It does not replace a snap or distro Docker. So an old Docker stays in place until you remove it. When Docker is missing, System Checks installs it from Docker's official source.
+Deployrr does not replace a Docker it finds, and it does not check the Docker version or where Docker came from. If Docker is already there, **Prerequisites** > **System Checks** reports `Docker already installed` and asks "Would you like to check and update your system? (y/N):". That runs a normal system package update. It does not replace a snap or distro Docker. So an old Docker stays in place until you remove it. When Docker is missing, System Checks installs it from Docker's official source.
 
 ## Fix
 

@@ -28,7 +28,7 @@ videos:
     start: 2263
     title: "Deployrr 5 walkthrough: Traefik port forwarding for Simple and Advanced mode"
     note: Shows Deployrr v5. Menus and steps differ in v6.
-last_reviewed: 2026-11-12
+last_reviewed: 2026-12-18
 status: current
 old_paths: []
 sources: []
@@ -42,7 +42,7 @@ For a short look at why NPM is an option in v6, watch [Deployrr 6 overview: NGIN
 
 ## Before you start
 
-- Setup Mode is **Hybrid**. In **Local** mode you see the "Proxy Type - Local Mode Warning" box. Picking a Proxy Type there still saves your choice, stops the other proxy and changes the proxy lines in your compose file, so switch to Hybrid first. Switching Setup Mode to Local also clears your Proxy Type (the **Proxy** menu shows "NOT SELECTED"). See [Setup Mode](/getting-started/setup-mode/).
+- Setup Mode is **Hybrid**. In **Local** mode you see the "Proxy Type - Local Mode Warning" box. Picking a Proxy Type there still saves your choice, stops the other proxy and changes the proxy lines in your compose file, but does not start the chosen proxy. Switch to Hybrid first. Switching Setup Mode to Local also clears your Proxy Type (the **Proxy** menu shows "NOT SELECTED"). See [Setup Mode](/getting-started/setup-mode/).
 - Your proxy hosts in NPM do not move to Traefik. Your Traefik routes do not move to NPM. You recreate them.
 
 :::caution
@@ -57,7 +57,7 @@ NPM also asks whoever opens the admin page first to create the admin account. Do
 2. When the "Traefik Container Running" box appears, answer yes. Traefik stops. It is not removed. If you answer No, the switch is cancelled and Proxy Type stays as it was.
 3. Deployrr prints "Enabling npm.yml in compose file..." and "Disabling traefik.yml in compose file...". This decides which proxy a later Stack Manager **Up** starts.
 4. [Change your router forwards](#change-your-router-forwards).
-5. Start NPM. If you never installed it, open **Proxy** > **NPM** > **Install**. If you used it before, see [Start a proxy you used before](#start-a-proxy-you-used-before).
+5. Start NPM. If you never installed it, open **Proxy** > **NPM** > **Install**. If you used it before, Deployrr starts it during the switch. If it doesn't, see [Start a proxy you used before](#start-a-proxy-you-used-before).
 6. In NPM, add a proxy host for each app. Use the container name and internal port. See [Add a proxy host for an app](/reverse-proxy/nginx-proxy-manager/#add-a-proxy-host-for-an-app) and [Connect your apps to each other](/using-deployrr/connecting-apps/). [App reference](/apps/app-reference/) lists app ports.
 
 "Port Conflict - Cannot Install" at **NPM** > **Install** means Traefik was started again after the switch, for example with `sudo docker start traefik`. Run `sudo docker stop traefik`, then try again.
@@ -70,17 +70,11 @@ Apps behind a Traefik login chain have no login in NPM, and the login apps, **Ma
 2. Open **Proxy** > **Proxy Type** and select **Traefik**.
 3. When the "NPM Container Running" box appears, answer yes. NPM stops. It is not removed. If you answer No, the switch is cancelled and Proxy Type stays as it was.
 4. Deployrr prints "Enabling traefik.yml in compose file..." and "Disabling npm.yml in compose file...". This decides which proxy a later Stack Manager **Up** starts.
-5. Start Traefik. If you never set it up, follow [Set up Traefik](/reverse-proxy/traefik-setup/): **Preparation**, **Staging**, then **Production**. If you set it up before, see [Start a proxy you used before](#start-a-proxy-you-used-before).
+5. Start Traefik. If you never set it up, follow [Set up Traefik](/reverse-proxy/traefik-setup/): **Preparation**, **Staging**, then **Production**. If you set it up before, Deployrr starts it during the switch. If it doesn't, see [Start a proxy you used before](#start-a-proxy-you-used-before).
 6. [Change your router forwards](#change-your-router-forwards).
 7. Bring your apps across (see the next section).
 
-:::caution
-**Preparation**, **Staging** and **Production** do not check your Proxy Type. Set Proxy Type to Traefik first and make sure NPM is stopped before you run them. Traefik needs ports 80 and 443 too.
-
-If you ran them with Proxy Type still on NPM, Traefik stays disabled in the compose file. Staging then ends with "Timed out. Could not verify if Traefik is running." and NPM keeps ports 80 and 443. To fix it, set Proxy Type to Traefik, then run Staging again.
-:::
-
-"Proxy Type Required" at **Traefik** > **Traefik Mode** means your Proxy Type is still NPM.
+"Proxy Type Required" at **Traefik** > **Traefik Mode**, **Preparation**, **Staging** or **Production** means your Proxy Type is still NPM. **Traefik Mode** also shows it when no Proxy Type is set. Set Proxy Type to Traefik first, then open the step again.
 
 ### Bring your apps across
 
@@ -97,7 +91,9 @@ The [Dashboard](/using-deployrr/dashboard/) adds remote entries only while Traef
 
 ## Start a proxy you used before
 
-Choosing a Proxy Type does not start the proxy. Open **Tools** > **Stack Manager** > **Up** (needs a Basic, Plus or Pro license). It starts every enabled app, including the proxy whose line is now enabled. **Tools** > **Stack Manager** > **Start Container** also works if the container still exists.
+In Hybrid mode, when you choose a Proxy Type whose container exists but is stopped, Deployrr starts it after the switch: "Starting NPM container..." or "Starting Traefik container...", then "... container started". The warning box says so too: "Deployrr starts it again." If you see "Could not start the ... container:", read the lines under it.
+
+If the container is gone, Deployrr has nothing to start, and the proxy's line in the **Proxy** menu still shows "Not Running". Open **Tools** > **Stack Manager** > **Up** (needs a Basic, Plus or Pro license). It starts every enabled app and creates the proxy whose line is now enabled. **Tools** > **Stack Manager** > **Start Container** also works if the container still exists.
 
 As a fallback, run `sudo docker start npm` or `sudo docker start traefik`. This works only if the container still exists: a Stack Manager **Up** or **Update Stack** run while a proxy's line is disabled removes its stopped container (see [What happens to a disabled app's container](/using-deployrr/stack-manager/#what-happens-to-a-disabled-apps-container)). Its appdata stays, and the next **Up** after you switch back creates it again.
 

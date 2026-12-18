@@ -24,7 +24,7 @@ videos:
   - id: Nuo83uzTWco
     start: 223
     title: "Deployrr 6 overview: NGINX Proxy Manager as a Traefik alternative"
-last_reviewed: 2026-11-13
+last_reviewed: 2026-12-18
 status: current
 old_paths: []
 sources: []
@@ -50,7 +50,7 @@ For a short look at NPM in v6, watch [Deployrr 6 overview: NGINX Proxy Manager a
 With NPM, you do this work in NPM's own web page. Deployrr does not do it for you.
 
 - **No automatic addresses.** While Traefik is stopped, Deployrr does not ask for a subdomain when you install an app and does not create a route. You add each app in NPM yourself.
-- **No Traefik menu tools.** Entries such as **Traefik Mode**, **Manage Exposure**, **Traefikify**, **Un-Traefikify**, **Domain Passthrough** and **Auth Bypass** need Traefik.
+- **No Traefik menu tools.** Entries such as **Traefik Mode**, **Manage Exposure**, **Traefikify**, **Un-Traefikify**, **Domain Passthrough** and **Auth Bypass** need Traefik. While Proxy Type is NPM, **Traefik Mode**, **Preparation**, **Staging** and **Production** show a "Proxy Type Required" box.
 - **No Security menu login apps.** Authelia, Authentik, Google OAuth, TinyAuth and **Manage Auth** need Traefik Production done and Traefik running (and a Pro license). With NPM you see a "Requirements Not Met" box that lists Traefik among other items. See [Choose a login method](/reverse-proxy/choose-login-method/) for what they do.
 - **CrowdSec is untested with NPM.** **Traefik Bouncer** needs Traefik, so it is blocked. **CrowdSec** and **Firewall Bouncer** are not blocked, but the NPM intro box says: "Middleware integration (Authelia, Authentik, CrowdSec) is NOT fully tested. Manual configuration may be required." See [Block bad visitors with CrowdSec](/reverse-proxy/crowdsec/).
 
@@ -65,7 +65,8 @@ If you want any of these, use [Traefik](/reverse-proxy/traefik-setup/) instead. 
 3. Read the intro box. It ends with "Do you want to set NPM as your Proxy Type?". Confirm.
 4. If you see a "Traefik Container Running" box, agree to stop it. The box says Traefik will be stopped but not removed.
 5. Read the output. If those entries are in your compose file, you see "Enabling npm.yml in compose file..." and "Disabling traefik.yml in compose file...".
-6. If Deployrr stopped Traefik or changed the compose file, it ends with "Proxy Type set to: NPM". Otherwise it goes straight back to the **Proxy** menu.
+6. In Hybrid mode, if you installed NPM before and its container is stopped, Deployrr starts it: "Starting NPM container..." and "NPM container started".
+7. If Deployrr stopped Traefik, changed the compose file or started NPM, it ends with "Proxy Type set to: NPM". Otherwise it goes straight back to the **Proxy** menu.
 
 The **Proxy Type** line in the **Proxy** menu now ends with "- NPM".
 
@@ -162,7 +163,7 @@ NPM warns that it stores the credentials as plain text. That is one more reason 
 
 ## Check it worked
 
-1. Open the **Proxy** menu in Deployrr. The NPM line should end with "- Running". The NPM line only shows a status while Proxy Type is NPM. If NPM is stopped, it shows "- Not Installed". Run `sudo docker ps -a` to see whether the `npm` container exists.
+1. Open the **Proxy** menu in Deployrr. The NPM line should end with "- Running". The NPM line only shows a status while Proxy Type is NPM. If NPM is installed but stopped, it shows "- Not Running". "- Not Installed" means the install never finished. Run `sudo docker ps -a` to see whether the `npm` container exists.
 2. Open `https://sonarr.YOUR_DOMAIN` in your browser, using the address you added.
 3. Check that the browser shows a padlock and the app's login page.
 4. Run this to check the container:
@@ -183,11 +184,12 @@ NPM warns that it stores the credentials as plain text. That is one more reason 
 
 1. Open **Proxy** > **Proxy Type**.
 2. Select **Traefik** and confirm the intro box.
-3. When the "NPM Container Running" box appears, agree. NPM is stopped, not removed.
-4. If Deployrr stopped NPM or changed the compose file, you see "Proxy Type set to: Traefik".
-5. If you never set up Traefik before, follow [Set up Traefik](/reverse-proxy/traefik-setup/) from **Preparation**. If you did set it up before, skip this step. Running Preparation again warns "previous setup may be overwritten".
+3. When the "NPM Container Running" box appears, agree. NPM is stopped, not removed. The box says "To use NPM again later, set Proxy > Proxy Type back to NPM. Deployrr starts it again."
+4. In Hybrid mode, if you set up Traefik before and its container still exists, Deployrr starts it: "Starting Traefik container..." and "Traefik container started".
+5. You see "Proxy Type set to: Traefik" if Deployrr stopped NPM, changed the compose file or started Traefik.
+6. If you never set up Traefik before, follow [Set up Traefik](/reverse-proxy/traefik-setup/) from **Preparation**. If you did set it up before, skip this step. Running Preparation again warns "previous setup may be overwritten".
 
-If you set up Traefik before and its line in the **Proxy** menu shows "Not Running", the Traefik menu has no start option. Open **Tools** > **Stack Manager** > **Up** (needs a Basic, Plus or Pro license). It starts every enabled app, including Traefik.
+If you set up Traefik before and its line in the **Proxy** menu still shows "Not Running", its container may be gone, and the Traefik menu has no start option. Open **Tools** > **Stack Manager** > **Up** (needs a Basic, Plus or Pro license). It starts every enabled app, including Traefik.
 
 As a fallback, start the container yourself with Docker. This works only if the container still exists. A Stack Manager **Up** or **Update Stack** run while Traefik's line is disabled may have removed it.
 

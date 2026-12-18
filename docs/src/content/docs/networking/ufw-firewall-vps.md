@@ -38,7 +38,7 @@ videos:
     start: 654
     title: "Tailscale tutorial: opening a service by its Tailscale IP"
     note: "Shows Deployrr v5. Menus and steps differ in v6."
-last_reviewed: 2026-11-13
+last_reviewed: 2026-12-18
 status: current
 old_paths: ["/networking/ufw-firewall-vps-dedi"]
 sources: []
@@ -177,9 +177,23 @@ Steps 1, 2 and 5 are general Linux and UFW advice. They are not part of Deployrr
 
 Deployrr does not turn UFW on. Here is what it does change:
 
-- **Socket Proxy** adds one rule when you set it up: allow traffic from `192.168.91.0/24`, the Socket Proxy's Docker network. It adds it even if UFW is off. If UFW is not installed but firewalld is, the rule goes to firewalld instead.
+- **Socket Proxy** adds one rule when you set it up: allow traffic from `192.168.91.0/24`, the Socket Proxy's Docker network.
+- **Proxy** > **Traefik** > **Preparation** allows ports 80, 81, 443 and 444 over TCP, and 443 and 444 over UDP. Ports 81 and 444 are the ones a firewall in front of the server sends traffic to in Advanced mode. Running step 5 as well does no harm.
+- Deployrr adds these rules even if UFW is off, so they apply once you turn it on. It skips rules UFW already has. If UFW is not installed but firewalld is, the rules go to firewalld instead. If neither is installed, it adds nothing.
+- Traefik Preparation adds its rules since v6.0.43, on every system. On Debian, Socket Proxy adds its rule since v6.0.43 too. If you ran Traefik Preparation with an older version (any system), or set up Socket Proxy on Debian with an older version, add the rules by hand:
+
+  ```bash
+  sudo ufw allow 80/tcp
+  sudo ufw allow 81/tcp
+  sudo ufw allow 443/tcp
+  sudo ufw allow 443/udp
+  sudo ufw allow 444/tcp
+  sudo ufw allow 444/udp
+  sudo ufw allow from 192.168.91.0/24
+  ```
+
+  Skip the last line if you don't use Socket Proxy. UFW skips any rule it already has. The Socket Proxy rule lets containers on that network reach every port on the host. To remove a rule, use `sudo ufw delete` with the same words, for example `sudo ufw delete allow from 192.168.91.0/24`.
 - **Prerequisites** > **Packages** installs UFW on Debian, Ubuntu and Arch. It stays off until you run `sudo ufw enable`.
-- **Traefik** adds no rules. Allow ports 80 and 443 yourself, as in step 5. In Advanced mode, a firewall in front of the server sends traffic to ports 81 and 444. If you use one, allow those two ports as well.
 - No other app adds a UFW or firewalld rule. If you open an app's port to the internet without Traefik, allow it yourself.
 - **Security** > **Firewall Bouncer**, if you install it, blocks the addresses CrowdSec bans. It does this in the server's firewall. See [Install the Firewall Bouncer](/reverse-proxy/crowdsec/#install-the-firewall-bouncer).
 - On Fedora and RHEL, Packages doesn't install UFW. Use firewalld's own commands instead of the UFW commands on this page.
@@ -190,7 +204,7 @@ To see the rules before you turn UFW on, run `sudo ufw show added`. It works whi
 
 ### Reach private apps with Tailscale
 
-6. Open apps you do not want public through Tailscale. In Deployrr, set up the network adapter first at **System** > **Network** (needs a Basic, Plus or Pro license). Then install Tailscale from **Apps** > **Browse Apps**. The **Tailscale - Configuration** box asks `Enter value for TS_AUTH_KEY:`. For the full walk-through, see [Set up Tailscale](/networking/tailscale/).
+6. Open apps you do not want public through Tailscale. In Deployrr, set up the network adapter first at **System** > **Network** (needs a Basic, Plus or Pro license). Then install Tailscale from **Apps** > **Browse Apps**. The **Tailscale - Configuration** box asks for the `Tailscale Auth Key`. For the full walk-through, see [Set up Tailscale](/networking/tailscale/).
 
    Deployrr shows a **Tailscale Mode** box. It says Tailscale installs in host networking mode, and you open apps at `TAILSCALE-IP:PORT`. It also says you should turn off MagicDNS in the Tailscale admin console. If you leave MagicDNS on, the Docker host can lose its internet connection.
 
