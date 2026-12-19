@@ -19,7 +19,7 @@ videos:
   - id: Nuo83uzTWco
     start: 548
     title: "Deployrr 6 intro: local images, backup locations and version pinning"
-last_reviewed: 2026-11-09
+last_reviewed: 2026-12-19
 status: current
 old_paths: []
 sources: []
@@ -59,6 +59,8 @@ An update uses the image version your compose files ask for. An app that has a v
 
 If the app is one Deployrr builds locally from source, it rebuilds the app instead. You see "APP rebuilt and restarted".
 
+If the new image can't be pulled, for example at the Docker Hub pull limit, you see "Pull failed for APP: nothing was changed. See Docker's message above." Your app keeps running on its old version. If a local build fails, you see "Rebuild failed for APP: the running container was left alone. See the message above." Read Docker's message to find the cause. For pull limits and other pull errors, see [Docker image pulls fail](/docker/rate-limit/).
+
 ## Update the whole stack
 
 1. Go to **Tools** > **Stack Manager**.
@@ -79,8 +81,15 @@ If the app is one Deployrr builds locally from source, it rebuilds the app inste
 
 **Update Stack** only pulls images for apps that Deployrr installed. Services you added in `custom.yml` start again on the image they already have. To update them, see [Update your custom.yml services](/using-deployrr/custom-yml/#update-your-services-to-a-newer-image).
 
-:::caution
-The success message shows even when a pull failed, for example because of a Docker Hub rate limit. Read the Docker output above the message and look for `Error`. If pulls failed, see [Docker image pulls fail](/docker/rate-limit/).
+If some images can't be pulled, you see "Some images could not be pulled. Pulling one at a time to find which..." Deployrr still recreates the stack, then ends with a warning instead of the success line:
+
+- "Stack recreated, but these images could not be pulled and kept their old version: ..." The listed apps run on their old image.
+- "These local builds failed to rebuild (see the messages above): ..." (or "...failed to rebuild and were left as they are..." in Custom mode). The listed apps keep their old build.
+
+Read Docker's messages above the warning to find the cause. For pull limits and other pull errors, see [Docker image pulls fail](/docker/rate-limit/). Once fixed, run **Update Stack** again.
+
+:::note
+Before Deployrr v6.0.43, Update App and Update Stack reported success even when a pull failed. If you use an older version, read the Docker output and look for `Error`.
 :::
 
 ## See which apps have a newer recommended version
@@ -120,7 +129,20 @@ A pin keeps an app on one version. This keeps core apps stable. If an app uses a
 5. Select **OK**.
 6. Run **Update App** for that app, or **Update Stack**, so the new version is used.
 
-If you leave the box empty or unchanged, nothing changes. Choose **Back** to leave the screen.
+If you leave the box empty or unchanged, nothing changes. A version can't contain a single quote (`'`): you see a **Value Not Saved** box and nothing changes. Choose **Back** to leave the screen.
+
+### When Deployrr ships newer default versions
+
+Updating Deployrr doesn't change the versions your apps use. Deployrr saves every pin in your `.env` file when you set it up, and your setup keeps those pins, even for an app you install for the first time later. Only new Deployrr setups get the new default versions by themselves. Deleting an app with **Tools** > **Stack Manager** > **Delete** and installing it again also gives it the new default for most apps, including Traefik, Authelia and the Deployrr Dashboard. One exception: a TinyAuth pin set to `v4` is moved to `v5` for you.
+
+To move an app to a newer recommended version:
+
+1. Run **Check Pins** to see which apps have one.
+2. Read the release notes of Deployrr and of the app. They may list steps to do first, such as a backup.
+3. Change the pin in **Settings** > **Version Pins** (Pro). Without Pro, edit the line in your `.env` file by hand, for example `TRAEFIK_VERSION_PIN='3.8.2'`. Keep the single quotes. See [Edit .env values and secrets](/using-deployrr/edit-env-and-secrets/).
+4. Run **Update App** for that app.
+
+To go back, set the old version again and run **Update App**. Some apps change their database when they start on a new version, so going back may need a backup.
 
 There is no separate unpin option. To let an app always take the newest image, set its pin to `latest`, if the image offers that tag. Some apps already ship with `latest` as the recommended pin. To go back to a pinned version, type that version number again.
 
