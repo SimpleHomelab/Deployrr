@@ -17,6 +17,7 @@ symptoms:
   - Internet connectivity could not be verified
   - Internet Connectivity Check Failed
   - sudo apt update fails after Prerequisites > Packages on Debian
+  - "Could not back up /etc/systemd/resolved.conf, so it was left unchanged"
   - Temporary failure in name resolution
   - Server has internet but containers cannot reach the internet
 related:
@@ -25,7 +26,7 @@ related:
   - networking/ufw-firewall-vps
   - getting-started/prerequisites
   - getting-started/quick-start
-last_reviewed: 2026-11-13
+last_reviewed: 2026-12-19
 status: current
 old_paths: ["/docker/internet-connectivity-problem"]
 sources:
@@ -36,7 +37,7 @@ Your server cannot look up names or reach the internet after you run Deployrr's 
 
 ## Symptoms
 
-On a Debian server, **Prerequisites** > **Packages** ends with an error box titled "Internet Connectivity Check Failed". The box says:
+**Prerequisites** > **Packages** ends with an error box titled "Internet Connectivity Check Failed". The box says:
 
 ```txt
 ERROR: Internet connectivity could not be verified.
@@ -44,7 +45,7 @@ ERROR: Internet connectivity could not be verified.
 
 On Debian 12, the box also adds a "Debian 12 Note". It says some users lost internet after this step and tells you to edit `/etc/systemd/resolved.conf`, set `DNS` and `FallbackDNS`, reboot and retry.
 
-The check pings 8.8.8.8, 1.1.1.1 and 9.9.9.9. While it waits, the terminal shows `Waiting for network... (5s/90s)`, so it can take a minute and a half or a bit longer before it fails. Two things follow from how it works:
+The check pings 8.8.8.8, 1.1.1.1 and 9.9.9.9. While it waits, the terminal shows `Waiting for network... (5s/90s)`, so it takes about a minute and a half before it fails, and up to about three minutes if your network blocks ping. Two things follow from how it works:
 
 - It can fail on a server that has internet, if your network or VPS blocks ping to those addresses.
 - It can pass while name lookups are broken, because it tests addresses, not names. Run the DNS test below even if the check passed.
@@ -66,7 +67,7 @@ Other signs:
 
 There are two separate causes.
 
-**The server cannot resolve names.** On Debian, the **Packages** step saves your `/etc/systemd/resolved.conf` as `/etc/systemd/resolved.conf.bak`. Then it replaces the whole file with these lines and restarts the DNS service:
+**The server cannot resolve names.** On Debian, the first run of the **Packages** step saves your `/etc/systemd/resolved.conf` as `/etc/systemd/resolved.conf.bak`. Then it replaces the whole file with these lines and restarts the DNS service:
 
 ```ini
 [Resolve]
@@ -74,7 +75,7 @@ DNS=1.1.1.1 1.0.0.1
 FallbackDNS=8.8.8.8 8.8.4.4
 ```
 
-Any other setting you had in that file is gone until you put it back. The step also installs `libnss-resolve`. On Debian 12 this can bring in the systemd-resolved service, which then manages `/etc/resolv.conf`.
+Any other setting you had in that file is gone until you put it back. If the backup can't be made, the step leaves the file unchanged and shows "Could not back up /etc/systemd/resolved.conf, so it was left unchanged". If the DNS service can't be restarted, it shows a warning that starts with "Could not restart systemd-resolved" instead of "DNS resolver configured successfully". The step also installs `libnss-resolve`. On Debian, this package can bring in the systemd-resolved service if it is missing, which then manages `/etc/resolv.conf`.
 
 Some Debian 12 users report that internet stops working after this step. One possible reason is that the server cannot reach Cloudflare or Google DNS, for example when your network blocks them or only allows its own DNS server.
 
@@ -166,21 +167,19 @@ If you installed Pi-hole and turned off the stub listener, the new file removes 
 
 ### Run the step again
 
-On Debian, every run of **Packages** copies the current `/etc/systemd/resolved.conf` over the `.bak` file. After a second run, the `.bak` file holds Deployrr's settings and your original file is gone. Save your original under another name before you run the step again:
+On Debian, **Packages** makes the `.bak` file only once. When it already exists, the step shows "Original DNS configuration already backed up: /etc/systemd/resolved.conf.bak (kept)" and leaves it alone, so the backup keeps your original settings.
 
-```bash
-sudo cp -n /etc/systemd/resolved.conf.bak /etc/systemd/resolved.conf.original
-```
-
-The `-n` keeps an existing `resolved.conf.original`, so running this twice can't overwrite it.
+:::note
+If you ran **Packages** more than once with a Deployrr version older than v6.0.43, your `.bak` file may already hold Deployrr's settings instead of your original. Open it with `sudo nano /etc/systemd/resolved.conf.bak` and check before you restore it.
+:::
 
 1. Start Deployrr.
 2. Open the **Prerequisites** menu.
 3. Choose **Packages** and press `Y` to continue.
 
-The step replaces `/etc/systemd/resolved.conf` again. If you want your own DNS values to stay, edit the file again after the step finishes, or copy `resolved.conf.original` back and restart `systemd-resolved`.
+The step replaces `/etc/systemd/resolved.conf` again. If you want your own DNS values to stay, edit the file again after the step finishes, or restore the `.bak` file as shown above and restart `systemd-resolved`.
 
-If the check still fails and you are sure the server has internet (for example, your network blocks ping), you can turn on [EXPERT mode](/getting-started/expert-mode/) with **Settings** > **Mode**. The error box points to this too. Run **Packages** again. When the check fails, Deployrr now asks "Do you want to override and continue?". Only do this when `ping -c 3 google.com` works.
+If the check still fails and you are sure the server has internet (for example, your network blocks ping), you can turn on [EXPERT mode](/getting-started/expert-mode/) with **Settings** > **Mode**. The error box points to this too. Run **Packages** again. When the check fails, Deployrr asks "Do you want to override and continue?". Only do this when `ping -c 3 google.com` works.
 
 ### Containers cannot reach the internet
 
@@ -212,7 +211,7 @@ This section is general Docker advice.
    sudo docker ps
    ```
 
-   With the aliases: `dps`.
+   With the aliases: `dps` (it lists stopped containers too).
 
    Containers with a restart policy start on their own. Others may need to be started again.
 
