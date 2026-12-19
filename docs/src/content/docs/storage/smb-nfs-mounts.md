@@ -43,7 +43,7 @@ All three are under **System** > **Mounts**.
 | Extra software | `cifs-utils` is installed for you | The NFS client (`nfs-common` on Debian or Ubuntu) is installed for you | Rclone and fuse3 |
 | After a reboot | Entry in `/etc/fstab` | Entry in `/etc/fstab` | Its own service |
 | **Delay Media Apps** | Not offered | Not offered | Offered |
-| If the NAS is off at boot | The boot usually waits, then goes on without the share | The boot usually waits, then goes on without the share | With **Delay Media Apps**, your media apps wait about 15 minutes for the mount, then Deployrr removes their containers. App data stays. |
+| If the NAS is off at boot | The boot usually waits, then goes on without the share | The boot usually waits, then goes on without the share | With **Delay Media Apps**, your media apps wait about 15 minutes for the mount, then Deployrr stops them. App data stays. |
 
 Pick **SMB Mount** or **NFS Mount** if your server is a VPS, a bare-metal machine or a virtual machine and you want a plain mount. Pick **Rclone** if your server is a Proxmox LXC container, or if you want **Delay Media Apps** to hold your media apps back until the share is ready. See [Mount a NAS share with Rclone](/storage/rclone-smb-setup/).
 

@@ -18,7 +18,7 @@ videos:
     start: 904
     title: "Deployrr 5 walkthrough: Generate a sanitized log in Settings"
     note: "Shows Deployrr v5. Menus and steps differ in v6."
-last_reviewed: 2026-11-13
+last_reviewed: 2026-12-19
 status: current
 old_paths: []
 sources: []
@@ -30,8 +30,8 @@ When you ask for help, people need to see your logs. This page shows you how to 
 
 ## Before you start
 
-- Finish **Prerequisites** first. Without your username and Domain 1, Deployrr can't replace them, or your public IP, in the log.
-- Your server has internet access. Deployrr looks up your public IP online. If the first lookup service shows a Cloudflare challenge, you see "Trying alternate method" and it tries a second one.
+- Finish **Prerequisites** first. Otherwise you see "No deployrr_constants file found. Complete required information in main menu". Domain 1 is optional: without it (Local mode), the screen shows "No domain set: skipping domain replacement" and replaces the rest.
+- Your server has internet access. Deployrr looks up your public IP online. If the first lookup service gives no IP, you see "Trying alternate method" and it tries a second one.
 - You have run Deployrr at least once, so there are logs to collect.
 
 ## Steps
@@ -50,12 +50,10 @@ Each run makes a new file named `deployrr-log-sanitized-YYYYMMDD_HHMMSS.log`.
 
 To see where this option sits in the menu, watch [Deployrr 5 walkthrough: Generate a sanitized log in Settings at 15:04](https://youtu.be/OnoKy73b-w4?t=904). It shows Deployrr v5, so menus and steps differ in v6.
 
-### If you see `[ERROR]` lines
+### If the screen shows an error
 
-The screen can end with "Sanitized log ready for sharing" even when a step in 3/4 failed. Treat any `[ERROR]` line as a step that did not run:
-
-- If the path after `Location:` does not exist, there were no logs to collect yet. Reproduce your problem, then run **Logs** again.
-- If the file exists, check it by hand as shown below. Something was not replaced.
+- "No deployrr.log or traefik.log found, so there is nothing to sanitize. No file was created.": there are no logs to collect yet. Reproduce your problem, then run **Logs** again.
+- "Could not replace ... in the log", followed by "Sanitization failed. Do not share this log": a replacement did not run, so the file still holds private details. The line shows the file's path. Don't share it. Run **Logs** again. If it fails again, check and edit the file by hand as shown below, or delete it.
 
 ## What gets replaced
 
@@ -64,7 +62,7 @@ The screen can end with "Sanitized log ready for sharing" even when a step in 3/
 | Domain 1 | `example.com` |
 | Your Linux username | `USERNAME` |
 | Your public IP, when it matches the IP Domain 1 points to | `XXX.XXX.XXX.XXX` |
-| Your public IP, when it differs (for example Cloudflare proxy is on) | `CIP.CIP.CIP.CIP` |
+| Your public IP, when it differs (for example Cloudflare proxy is on) or Domain 1 is not set or does not resolve | `CIP.CIP.CIP.CIP` |
 | The IP Domain 1 points to, when it differs from your public IP | `RIP.RIP.RIP.RIP` |
 
 Only IPv4 addresses are replaced. IPv6 addresses stay as they are.
@@ -77,7 +75,9 @@ Deployrr does not replace everything. It leaves Domain 2 and any other domains, 
 
 ### If your public IP is not replaced
 
-If Domain 1 is not set (Local mode) or does not resolve, Deployrr does not replace your public IP. Step 3/4 then shows "Replacing resolved IP address (EMPTY → EMPTY.EMPTY.EMPTY.EMPTY)" followed by an `[ERROR]` line. Open the file and remove your public IP by hand.
+If both lookup services fail, step 3/4 shows "Could not find your WAN IP. Check the log for it yourself before sharing." The rest is still replaced. Open the file and remove your public IP by hand.
+
+Before Deployrr v6.0.43, the public IP stayed in the log when Domain 1 was not set (Local mode) or did not resolve, and step 3/4 showed an `[ERROR]` line. If you shared a log from such a setup, check it for your public IP. Update Deployrr to get the fix. See [Update Deployrr](/getting-started/updating-deployrr/).
 
 ## Check the log before you share it
 
@@ -140,7 +140,7 @@ The file is owned by root. To edit or delete it, use `sudo`. If you can't open i
 
 ## Check it worked
 
-- The screen showed "Sanitized log ready for sharing".
+- The screen showed "Sanitized log ready for sharing", not "Sanitization failed".
 - The file exists at the path after `Location:`.
 - Your domain shows as `example.com` and your username as `USERNAME`.
 - Searching for your public IP, your hostname and the start of your IPv6 address finds nothing.

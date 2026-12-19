@@ -16,7 +16,7 @@ related:
   - getting-started/licenses
 further_reading: []
 videos: []
-last_reviewed: 2026-11-12
+last_reviewed: 2026-12-19
 status: current
 old_paths: []
 sources: []
@@ -32,7 +32,7 @@ A terminal in a browser is a shell on your server. Anyone who gets past the logi
 
 ## Before you start
 
-- You run Debian or Ubuntu, where Deployrr installs it with `apt`. Arch Linux also works if you have the `yay` or `paru` AUR helper installed. On Fedora or RHEL, Deployrr has no way to install ShellInABox, so the install fails.
+- You run Debian or Ubuntu, where Deployrr installs it with `apt`. Arch Linux also works if you have the `yay` or `paru` AUR helper installed. On Fedora or RHEL, Deployrr has no way to install ShellInABox. The install stops with "ShellInABox is only supported on Debian, Ubuntu and Arch (with yay or paru)."
 - All **Prerequisites** steps are done.
 - Traefik Production is done. See [Set up Traefik](/reverse-proxy/traefik-setup/).
 - A login method is running: Authelia, Authentik, Google OAuth or TinyAuth. See [Choose a login method](/reverse-proxy/choose-login-method/).
@@ -53,7 +53,7 @@ Fix the lines, then start again. See [Requirements Not Met](/getting-started/req
 1. In Deployrr, go to **Apps**. Under SYSTEM APPS, select **ShellInABox**. The line reads "Web-based SSH terminal (non-Docker)". After it is installed, the line also shows **RUNNING** or **STOPPED**.
 2. Read the **ShellInABox** warning box. It says not to expose it to the internet without strong authentication. The **No** button is selected by default. Select **Yes** to continue.
 3. If ShellInABox is installed and running, you see **ShellInABox Already Running**. Select **Yes** to reinstall it. Select **No** to leave it as it is. A reinstall stops and starts the service, so open terminal sessions drop.
-4. Wait while Deployrr installs the package, then stops the service, turns off ShellInABox's own HTTPS (Traefik handles HTTPS) and starts it again. This can take a moment. On Arch, if you have no AUR helper, you see "No AUR helper found. Please install shellinabox manually from AUR." You then see "Package installed", and the setup stops with "ShellInABox service failed to start". Install `yay` or `paru`, or install the package yourself, then run the install again.
+4. Wait while Deployrr installs the package, then stops the service, turns off ShellInABox's own HTTPS (Traefik handles HTTPS) and starts it again. This can take a moment. If the package can't be installed, the setup stops with "ShellInABox package was not installed". On Arch without an AUR helper, the line above it reads "No AUR helper (yay or paru) found. Install shellinabox from the AUR, then run this again." Install `yay` or `paru`, or install the package yourself, then run the install again. See [If the setup stops early](#if-the-setup-stops-early).
 5. If you see **File Provider Exists**, a file named `app-shellinabox.yml` is already there. Select **Yes** to overwrite it. Select **No** and Deployrr says "No changes made", keeps the old file and skips the rest of the Traefik step. See [If the Traefik step is skipped](#if-the-traefik-step-is-skipped).
 6. At "Enter a subdomain for ShellInABox", type a lowercase name with no spaces. The default is `shellinabox`. If you leave it empty, Deployrr says "Subdomain empty" and skips the Traefik step.
 7. At **Pick an Authentication Method**, select your login method. See [Pick a login method](#pick-a-login-method).
@@ -63,13 +63,23 @@ Fix the lines, then start again. See [Requirements Not Met](/getting-started/req
 
 When it works, the terminal says "ShellInABox service is active and running on port 4200" and "ShellInABox installation complete!".
 
-If the service does not start, you see "ShellInABox service failed to start" and the command `sudo journalctl -u shellinabox -f`. The setup ends there, before the Traefik step. Run the command on the server to read the log.
+If the Deployrr Dashboard is running, Deployrr adds ShellInABox entries to it: a local one, `http://SERVER_LAN_IP:4200`, and, if the Traefik step ran, a remote one. You then see "Dashboard registration complete". If no entry was added, you see "No Dashboard entries added (is the Deployrr Dashboard installed and running?)" instead. See [Set up and maintain the Deployrr Dashboard](/using-deployrr/dashboard/).
 
-If the Deployrr Dashboard is running, Deployrr adds ShellInABox entries to it: a local one and, if the Traefik step ran, a remote one. The local entry uses the server's internal Docker address, so it may not open from another computer. Use the local address from the final message instead. See [Set up and maintain the Deployrr Dashboard](/using-deployrr/dashboard/).
+If you installed ShellInABox with Deployrr before v6.0.43, its local Dashboard entry may use an internal Docker address that doesn't open from other computers. Run **Apps** > **ShellInABox** again, and select **Yes** at **ShellInABox Already Running** if you see it. Deployrr replaces the old entries.
+
+### If the setup stops early
+
+The setup stops before the Traefik step in these cases. Fix the cause, then run **Apps** > **ShellInABox** again.
+
+- **"ShellInABox package was not installed"**: the package manager failed, your system isn't Debian, Ubuntu or Arch, or Arch has no `yay` or `paru`. Read the lines above the message for the reason.
+- **"Could not add --disable-ssl to /etc/default/shellinabox"**: Deployrr couldn't find the options line to turn off ShellInABox's own HTTPS. Copy the file first with `sudo cp /etc/default/shellinabox /etc/default/shellinabox.bak`. Then open `/etc/default/shellinabox` with `sudo`, add `--disable-ssl` inside the quotes of the `SHELLINABOX_ARGS` or `OPTS` line, and save. Without it, Traefik can't talk to ShellInABox.
+- **"ShellInABox service failed to start"**: you also see the command `sudo journalctl -u shellinabox -f`. Run it on the server to read the log.
 
 ### If the Traefik step is skipped
 
 If you leave the subdomain empty or answer **No** at **File Provider Exists**, you see "Could not create Traefik file provider". ShellInABox still runs. The final message shows only the local address, `http://SERVER_LAN_IP:4200`, where `SERVER_LAN_IP` is the address of your server on your network. No remote Dashboard entry is added. Run the install again to add the Traefik address.
+
+On a reinstall, answering **No** at **File Provider Exists** keeps your old Traefik address working, but its remote Dashboard entry is removed. To get the entry back, run the install again and select **Yes** at **File Provider Exists**.
 
 ### Pick a login method
 
