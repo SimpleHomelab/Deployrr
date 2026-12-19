@@ -32,7 +32,7 @@ videos:
     start: 4001
     title: "Deployrr 5 walkthrough: editing services.yaml by hand"
     note: Shows Deployrr v5. Menus and steps differ in v6.
-last_reviewed: 2026-11-13
+last_reviewed: 2026-12-19
 status: current
 old_paths: []
 sources: []
@@ -120,7 +120,7 @@ Deployrr keeps the dashboard in step with your apps in these ways:
 - When you reinstall an app, Deployrr removes its old entry and adds a new one, so you don't get duplicates.
 - When you delete an app in [Stack Manager](/using-deployrr/stack-manager/), Deployrr removes its dashboard entry.
 - When you run **Un-Traefikify** for an app that has a matching dashboard entry, Deployrr asks "Remove from Dashboard?". Say yes, then look for "Dashboard Updated".
-- When your server's IP address changes, run **Tools** > **Change Server IP**. It updates the IP address in your dashboard entries, and in your Traefik routes.
+- When your server's IP address changes, run **Tools** > **Change Server IP**. It updates the IP address in your dashboard entries and in your Traefik routes. Since v6.0.43 it also updates the saved Dashify and Traefikify entries, so a later **ReDash** keeps the new address.
 
 If the dashboard is stopped when you install an app, the app is not added. Start the dashboard, then use **ReDash**.
 
@@ -193,7 +193,9 @@ ReDash leaves some apps out:
 
 If you see "No installed apps found", there is nothing to add yet. If you see "The Deployrr Dashboard is not installed", install it first.
 
-While Traefik runs, ReDash gives each app that normally sits under **Apps (Local)** and has a subdomain both a local and a remote entry. It does not look at the app's exposure. An Internal app then gets an **Apps (Remote)** link, and an External app gets an **Apps (Local)** link. See [An entry shows the wrong address or port](#an-entry-shows-the-wrong-address-or-port) to put them back.
+In Traefik Advanced mode, ReDash follows each app's exposure, as the install and **Manage Exposure** do. An Internal app gets only a local entry, an External app only a remote entry, and a Both app gets both. An app without a Traefik rules file gets both while Traefik runs. In Simple mode, every app with a subdomain gets both while Traefik runs.
+
+Versions before v6.0.43 gave every app both entries in Advanced mode too. If an Internal app has a remote link or an External app has a local link, update Deployrr and run ReDash again. See [Update Deployrr](/getting-started/updating-deployrr/).
 
 ### Get your hand edits back
 
@@ -228,12 +230,12 @@ Deployrr writes an app's address into `services.yaml` when it adds the entry. La
 | What you see | Why | What to do |
 | --- | --- | --- |
 | The local link uses the old port after you changed the port in `.env` | The entry keeps the port from the install. | In Advanced mode, open **Proxy** > **Traefik** > **Manage Exposure**, pick the app and pick the same exposure again. It rewrites the app's entries with the port from `.env`. Otherwise edit the port in `services.yaml`, or run **ReDash**. |
-| Speedtest Tracker shows port 8081 after ReDash, but you use another port | ReDash uses this app's default port. **Manage Exposure** leaves its entries as they are. | Edit the port in `services.yaml` by hand after each ReDash. For this app, also delete an extra local or remote entry by hand. |
+| Speedtest Tracker shows port 8081 after ReDash, but you use another port | Versions before v6.0.43 used this app's default port in ReDash, and **Manage Exposure** left its entries as they were. | Update Deployrr. Then run **ReDash**, or pick the app in **Manage Exposure** and pick the same exposure again. Both now use the port from `.env`. |
 | The remote link uses the old subdomain | The entry keeps the subdomain from the install. | See [Update the Deployrr Dashboard](/reverse-proxy/change-app-subdomain/#update-the-deployrr-dashboard). |
-| An Internal app has a remote link, or an External app has a local link, after ReDash | ReDash adds both entries while Traefik runs. | Open **Manage Exposure**, pick the app and pick its exposure again. Or delete the extra entry in `services.yaml`. |
-| A Dashify entry shows the old server IP after ReDash | ReDash puts back Dashify entries with the address you typed when you added them. **Change Server IP** doesn't change that saved address. | Fix the address in `services.yaml`. Then run **Dashify** again with the same **App Name** (capital letters don't matter) and **Dashboard Location** and the new URL. The dashboard doesn't change ("Success!" with no new entry), but the next ReDash uses the new address. |
+| An Internal app has a remote link, or an External app has a local link | ReDash in versions before v6.0.43 added both entries while Traefik ran. In Simple mode, every app gets both. | Update Deployrr and run **ReDash** again. Or open **Manage Exposure**, pick the app and pick its exposure again. Or delete the extra entry in `services.yaml`. |
+| A Dashify entry shows the old server IP after ReDash | ReDash puts back Dashify entries with the address you typed when you added them. Since v6.0.43, **Change Server IP** updates that saved address too. Older versions didn't. | If you changed the IP with an older version: fix the address in `services.yaml`. Then run **Dashify** again with the same **App Name** (capital letters don't matter) and **Dashboard Location** and the new URL. The dashboard doesn't change ("Success!" with no new entry), but the next ReDash uses the new address. |
 
-**Manage Exposure** needs Traefik Advanced mode, a Plus or Pro license, Traefik Production done, Traefik and Socket Proxy running, and Setup Mode set to **Hybrid**. It only lists apps that have a Traefik rules file. See [Change it later with Manage Exposure](/reverse-proxy/simple-vs-advanced-mode/#change-it-later-with-manage-exposure).
+**Manage Exposure** needs Traefik Advanced mode, a Plus or Pro license, Traefik Production done, Traefik and Socket Proxy running, and Setup Mode set to **Hybrid**. It only lists apps that have a Traefik rules file. If its **SUCCESS!** box adds a note that the Deployrr Dashboard entry was not updated (port or subdomain not found), the exposure did change. Fix the entry with **ReDash** or by hand. See [Change it later with Manage Exposure](/reverse-proxy/simple-vs-advanced-mode/#change-it-later-with-manage-exposure).
 
 To edit an entry by hand, open the file from your Docker folder:
 
