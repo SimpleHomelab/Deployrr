@@ -34,7 +34,7 @@ videos:
     start: 2898
     title: "Traefik 3 guide: switching from staging to production and emptying acme.json"
     note: "Manual Docker Compose setup. Deployrr does these steps for you; use it to understand what happens."
-last_reviewed: 2026-11-14
+last_reviewed: 2026-12-19
 status: current
 old_paths: []
 sources: []
@@ -46,7 +46,7 @@ Deployrr keeps everything it sets up for your apps in one folder, called the Doc
 
 You pick the Docker folder in **Prerequisites** > **Docker Folder**. The box suggests `/home/YOUR_USER/docker`. You can choose another path. The **Environment** step then fills the folder.
 
-In this page, `HOSTNAME` is the hostname of your server. The folder names below use your real hostname. For example, if your server is called `homelab`, you have `compose/homelab`. If you rename the server later, see [Change the hostname](/host/change-hostname/). **Tools** > **Change Hostname** does not update `scripts/HOSTNAME`. If you use **Delay Media Apps**, run it again afterwards.
+In this page, `HOSTNAME` is the hostname of your server. The folder names below use your real hostname. For example, if your server is called `homelab`, you have `compose/homelab`. If you rename the server later, see [Change the hostname](/host/change-hostname/). Since v6.0.43, **Tools** > **Change Hostname** also renames `scripts/HOSTNAME` and updates the **Delay Media Apps** script, so you don't need to run it again. If you use an Rclone mount, [update its log path by hand](/host/change-hostname/#if-you-use-an-rclone-mount) afterwards.
 
 Your backups are not in this folder. **Prerequisites** has a separate **Backups Folder** step. It suggests `/home/YOUR_USER/docker_backups`.
 
