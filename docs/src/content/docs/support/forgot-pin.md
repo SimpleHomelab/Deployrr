@@ -24,7 +24,7 @@ videos:
     start: 906
     title: "Deployrr 5 walkthrough: License verification and creating a PIN"
     note: "Shows Deployrr v5. Menus and steps differ in v6."
-last_reviewed: 2026-11-13
+last_reviewed: 2026-12-19
 status: current
 old_paths: ["/deployrr/forgot-pin", "/using-deployrr/forgot-pin"]
 sidebar:
@@ -48,6 +48,8 @@ Incorrect pin.
 ```
 
 Your license stays unverified until you enter the right PIN.
+
+If you select **Cancel** at the PIN box instead, **Verify** stops there without an **Access Verification** box. From Deployrr v6.0.43, your saved PIN stays as it is. Your license is not verified this time.
 
 ### What Incorrect pin means for your license
 
@@ -79,9 +81,7 @@ Use this if Deployrr still has your PIN saved on this machine.
 
 Deployrr shows your 6-digit PIN. If you see `No pin found. Please re-run access Verify step from Prerequisites menu.`, Deployrr has no PIN saved on this machine. Go to option 2.
 
-:::caution
-If you just saw **Incorrect pin.**, **View Pin** may not show your correct PIN. Use option 2 or 3 instead.
-:::
+From Deployrr v6.0.43, a wrong PIN at **Verify** doesn't replace the saved one, so **View Pin** still shows your correct PIN after an **Incorrect pin.** message.
 
 ### Option 2: Have your PIN emailed to you
 
