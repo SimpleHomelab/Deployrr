@@ -325,8 +325,8 @@ If the address changed, pick the case that fits you.
 **Apps already installed, with a Pro license.** Use **Tools** > **Change Server IP**. You need a Pro license and all Prerequisites done.
 
 1. Write down your old IP before you start. The tool asks for it.
-2. Enter the new IP when asked.
-3. Enter the previous IP when asked.
+2. At the previous IP, check the address. It is filled in with the IP Deployrr has saved. Change it to the old IP if it differs.
+3. Enter the new IP when asked.
 4. In the **Update Service IP** box, select **Yes** to proceed.
 
 The tool then updates the Deployrr Dashboard and the Traefik app rules files on this server. It does not recreate your apps. Recreate them afterwards. See [Restart, recreate and reinstall apps](/using-deployrr/restart-recreate-reinstall/).
