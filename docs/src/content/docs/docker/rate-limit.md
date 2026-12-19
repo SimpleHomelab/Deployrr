@@ -17,6 +17,8 @@ symptoms:
   - "Failed to pull image for required dependency"
   - docker compose pull fails on some images and works on others when you run it again
   - Docker prints Error next to several apps during Update Stack or the dcpull alias
+  - "Pull failed for APP: nothing was changed"
+  - "Stack recreated, but these images could not be pulled and kept their old version"
 related:
   - using-deployrr/bash-aliases
   - docker/compose-malformed
@@ -25,7 +27,7 @@ related:
 further_reading:
   - title: Docker Hub usage and limits
     url: https://docs.docker.com/docker-hub/usage/
-last_reviewed: 2026-11-08
+last_reviewed: 2026-12-19
 status: current
 old_paths: ["/docker/docker-rate-limit"]
 sources:
@@ -58,7 +60,19 @@ Docker Compose failed to pull image for APP
 
 Here `APP` is the name of the app you were installing. For apps that install extra containers, the message is "Failed to pull image for required dependency" followed by the name.
 
-During **Update Stack** or **Update App** (see [Update your apps](/using-deployrr/update-apps/)), Deployrr keeps going when a pull fails and still reports success at the end. Read the lines Docker prints during the pull step for `Error`.
+During **Update App**, Deployrr stops with this message and your app keeps running on its old version:
+
+```txt
+Pull failed for APP: nothing was changed. See Docker's message above.
+```
+
+During **Update Stack**, Deployrr first shows "Some images could not be pulled. Pulling one at a time to find which..." It still recreates the stack and ends with a warning that lists the apps that kept their old image:
+
+```txt
+Stack recreated, but these images could not be pulled and kept their old version: ...
+```
+
+See [Update your apps](/using-deployrr/update-apps/) for what each message means. Before Deployrr v6.0.43, both reported success even when a pull failed. On an older version, read the lines Docker prints during the pull step for `Error`.
 
 ## Cause
 

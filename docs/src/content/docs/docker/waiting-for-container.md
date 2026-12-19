@@ -42,7 +42,7 @@ videos:
     start: 699
     title: "Deployrr 5 walkthrough: System Checks installs Docker"
     note: Shows Deployrr v5. Menus and steps differ in v6.
-last_reviewed: 2026-11-09
+last_reviewed: 2026-12-19
 status: current
 old_paths: ["/docker/waiting-for-container-to-start"]
 sources:
@@ -87,7 +87,7 @@ Failed to start required dependency: APP
 Failed to pull image for required dependency: APP
 ```
 
-For a helper that reports its health, Deployrr waits up to five minutes for it to become healthy, and stops sooner if Docker reports it as unhealthy. For a helper that does not report health, it waits about 30 seconds. A message that starts with "Optional dependency" is only a warning. The install carries on.
+For some helpers, Deployrr shows "Waiting for APP to be healthy..." and waits up to five minutes. It stops sooner if Docker reports the helper as unhealthy. For other helpers, it waits about 30 seconds for the container to run. A message that starts with "Optional dependency" is only a warning. The install carries on.
 
 You may also see this error when you run Docker commands yourself. It comes from Docker, not Deployrr:
 
@@ -104,7 +104,7 @@ The container did not reach the running state in time. There are a few common re
 - A helper container the app depends on is not running or is not healthy.
 - Docker was installed before you used Deployrr, for example from snap or from your operating system's own repositories, and it is too old. Deployrr's app commands use Docker Compose profiles. An old Docker Compose (such as the old `docker-compose` with a hyphen) does not know them and fails with `unknown flag: --profile`. This is general Docker behaviour, not a Deployrr message.
 
-Deployrr does not replace a Docker it finds, and it does not check the Docker version or where Docker came from. If Docker is already there, **Prerequisites** > **System Checks** reports `Docker already installed` and asks "Would you like to check and update your system? (y/N):". That runs a normal system package update. It does not replace a snap or distro Docker. So an old Docker stays in place until you remove it. When Docker is missing, System Checks installs it from Docker's official source.
+Deployrr does not replace a Docker it finds, and it does not check the Docker version or where Docker came from. If Docker is already there, **Prerequisites** > **System Checks** reports `Docker already installed` and asks "Would you like to check and update your system? (y/N):". That runs a normal system package update. It does not replace a snap or distro Docker. So an old Docker stays in place until you remove it. When Docker is installed but stopped, System Checks starts it and does not install it again. When Docker is missing, System Checks installs it from Docker's official source (from the Arch repositories on Arch Linux). See [System Checks failed](/getting-started/system-checks-failed/#fix-docker-is-missing-or-not-running-steps-3-and-4).
 
 ## Fix
 
@@ -225,9 +225,9 @@ Removing Docker data deletes all containers, images, volumes and app data on thi
 
 5. Start Deployrr again.
 6. Open **Prerequisites** > **System Checks**. The menu describes it as "System and Docker Checks". If Deployrr says "It appears that System Checks were already completed. If you want to redo it, press Y/y to resume or any other key to go back:", press `Y`.
-7. Watch the output. Deployrr shows `Docker not installed. Installing now...` and installs Docker. At the end it shows `Docker is installed and running`. To see System Checks install Docker, watch [Deployrr 5 walkthrough: System Checks at 11:39](https://youtu.be/rdqbAr0TFnQ?t=699) (shows Deployrr v5; menus differ in v6).
+7. Watch the output. Because you removed Docker, Deployrr shows `Docker not installed. Installing now...` and installs Docker. At the end it shows `Docker is installed and running`. To see System Checks install Docker, watch [Deployrr 5 walkthrough: System Checks at 11:39](https://youtu.be/rdqbAr0TFnQ?t=699) (shows Deployrr v5; menus differ in v6).
 
-   If it shows `Docker installed but not running` or `Docker installation failed`, run `sudo systemctl status docker` and read the message.
+   If it shows `Docker is installed but could not be started`, `Docker installed but not running` or `Docker installation failed`, run `sudo systemctl status docker` and read the message.
 
 8. Do the rest of the setup steps again if needed, then install your app.
 
