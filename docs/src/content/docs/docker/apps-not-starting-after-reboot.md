@@ -47,7 +47,7 @@ videos:
     start: 2276
     title: "Docker Compose server guide: why Jellyfin does not auto-start after a reboot"
     note: Manual Docker Compose setup. Deployrr does these steps for you; use it to understand what happens.
-last_reviewed: 2026-11-13
+last_reviewed: 2026-12-19
 status: current
 old_paths: []
 sources: []
@@ -176,7 +176,9 @@ This needs completed Prerequisites, a Basic, Plus or Pro license, Rclone install
 
 To see this set up, watch [Deployrr 5 walkthrough: Rclone Delay Media Apps at 19:36](https://youtu.be/rdqbAr0TFnQ?t=1176) (shows Deployrr v5; menus differ in v6).
 
-After the next reboot, Deployrr waits for the Rclone mount and then starts your media apps. It checks every 5 seconds and gives up after about 15 minutes. If the mount never appears, it stops and removes the media app containers. This also removes Audiobookshelf and Lollypop, which otherwise start on their own. Your app data stays in the Docker folder. Fix the mount (step 2), then start the apps with **Stack Manager** > **Up** (step 4). **Start Container** can't help here, because the containers are gone. See part 5 of [Mount a NAS share with Rclone](/storage/rclone-smb-setup/) for the log files.
+After the next reboot, Deployrr waits for the Rclone mount and then starts your media apps. It checks every 5 seconds and gives up after about 15 minutes, also when Docker itself never starts. If the mount never appears, it stops the media app containers. This also stops Audiobookshelf and Lollypop, which otherwise start on their own. Your app data stays in the Docker folder. Fix the mount (step 2), then start the apps with **Stack Manager** > **Start Container** or **Up** (step 4). See part 5 of [Mount a NAS share with Rclone](/storage/rclone-smb-setup/) for the log files.
+
+If you set up **Delay Media Apps** before Deployrr v6.0.43, run it again to get the new boot script. The older script removes the media app containers on a time-out instead of stopping them, so only **Up** brings them back.
 
 :::note
 **Delay Media Apps** only watches the Rclone mount. It does not wait for an SMB or NFS mount in `/etc/fstab`, or for a local disk. For those, see step 6. It does not start Kasm, Resilio Sync or MQTTX Web either. After a reboot, start those with step 4.

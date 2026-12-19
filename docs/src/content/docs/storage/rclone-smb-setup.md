@@ -189,7 +189,7 @@ Your server can start Docker before the NAS share is mounted. Then media apps wr
 2. Read the **PROBLEM** and **SOLUTION** text. As in Automount, **Cancel** is selected first. Press Tab to move to **Proceed**, then press Enter.
 3. Wait for "Delayed media start script installed successfully".
 
-From the next boot, your media apps, such as Plex, Jellyfin, Radarr and Sonarr, do not start by themselves. They start once the mount is ready. Deployrr checks every 5 seconds. If the mount is not ready after about 15 minutes, Deployrr stops and removes the media app containers. Your app data stays. Fix the mount, then start them with **Tools** > **Stack Manager** > **Up**. See [Apps are stopped or show empty folders after a reboot](/docker/apps-not-starting-after-reboot/).
+From the next boot, your media apps, such as Plex, Jellyfin, Radarr and Sonarr, do not start by themselves. They start once the mount is ready. Deployrr checks every 5 seconds. If the mount is not ready after about 15 minutes, Deployrr stops the media app containers. Your app data stays. Fix the mount, then start them with **Tools** > **Stack Manager** > **Start Container** or **Up**. If you set this up before Deployrr v6.0.43, run **Delay Media Apps** again: the older boot script removes the containers instead, so only **Up** brings them back. See [Apps are stopped or show empty folders after a reboot](/docker/apps-not-starting-after-reboot/).
 
 To understand how a start script waits for the mount, watch [Rclone SMB mount: the script that starts media apps at 12:14](https://youtu.be/D-XS0biLP14?t=734) (manual setup; Deployrr does these steps for you).
 
@@ -284,7 +284,7 @@ In the commands below, replace `NAME`, `DOCKER_FOLDER` and `HOSTNAME` as in part
 
 4. Run **Automount** again, as in [part 3](#3-set-up-the-automount). Pick the folders and enter the cache size you want now. The size box shows your old value; the folder browser starts at `/`. Use an empty mount folder, as in the caution in part 3.
 5. If you changed the mount folder:
-   - Run **Delay Media Apps** again, as in [part 5](#5-delay-your-media-apps-at-boot). It writes the new folder into the start script. Without this, the script waits for the old folder at boot and removes your media app containers after about 15 minutes.
+   - Run **Delay Media Apps** again, as in [part 5](#5-delay-your-media-apps-at-boot). It writes the new folder into the start script. Without this, the script waits for the old folder at boot and stops your media apps after about 15 minutes.
    - Set your media and downloads folders to paths inside the new mount folder in **System** > **Folders**. Then recreate or reinstall the apps that use them, as in [part 4](#4-point-your-apps-at-the-share).
 6. Start your apps with `dcup`, or the full command at the end of part 5.
 7. Do steps 1 and 2 of [Check it worked](#check-it-worked). Reboot only when the share shows up in the new mount folder.
