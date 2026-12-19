@@ -285,6 +285,24 @@ Docker GC removes unused volumes. Removing a volume deletes its data for good. R
 If an app has been stopped for more than 7 days, Docker GC can remove its container. Its settings stay in your Docker folder. Use **Tools** > **Stack Manager** > **Up** to create the container again.
 :::
 
+#### On Docker 29 and newer, it removes nothing
+
+The Docker GC image Deployrr uses ships an old Docker client (version 1.12.0, API version 1.24). Docker 29 and newer refuse that old version (they accept 1.44 and up on 29.0 to 29.2, 1.40 and up from 29.3), so on those hosts the job starts on schedule, fails to reach Docker and removes nothing. Its log still ends with "Docker GC has completed."
+
+Check your Docker version and what the container can reach:
+
+```bash
+sudo docker version --format '{{.Server.Version}}'
+sudo docker exec docker-gc docker version
+```
+
+If the first command prints 29 or higher, and the second shows `API version: 1.24` with no `Server` section, Docker GC can't clean up on this server. Until a newer image ships:
+
+- Clean up by hand with [Clean up with the Docker menu](#clean-up-with-the-docker-menu) or a [cleanup alias](#pick-a-cleanup-alias), for example once a month.
+- Or lower the oldest API version Docker accepts to 1.24, as in [Fix A on the Lazydocker page](/docker/lazydocker/#fix-a-lower-the-minimum-api-version-in-docker). It restarts Docker and your apps, and lets every old client talk to Docker again. It should let Docker GC reach Docker, so it can start removing things at its next run. Read the caution about volumes above first. That page also shows how to undo it.
+
+The settings below still apply once Docker GC can reach Docker.
+
 #### Fix the schedule on older installs
 
 If you installed Docker GC before Deployrr v6.0.43, its compose file has the old schedule `0 0 0 * * ?`. The image reads `CRON` as a normal 5-part schedule: minute, hour, day of month, month, day of week. The old value has 6 parts, so the third `0` lands on the day of month, and there is no day 0. The job never starts. Updating Deployrr doesn't change the file, so fix it yourself:
@@ -320,7 +338,7 @@ If you installed Docker GC before Deployrr v6.0.43, its compose file has the old
    The line should start with `0 0 * * *`.
 
 :::caution
-From the next midnight, Docker GC cleans up for the first time. It removes exited containers older than 7 days, unused images and all unused volumes, for example named volumes of apps you removed. Make a [backup](/using-deployrr/backups/) first. If you don't want the cleanup, stop Docker GC in **Apps** > **Manage Apps**: pick `docker-gc`, then **Stop**.
+From the next midnight, Docker GC cleans up for the first time (on Docker 29 and newer, only once it can reach Docker, see [above](#on-docker-29-and-newer-it-removes-nothing)). It removes exited containers older than 7 days, unused images and all unused volumes, for example named volumes of apps you removed. Make a [backup](/using-deployrr/backups/) first. If you don't want the cleanup, stop Docker GC in **Apps** > **Manage Apps**: pick `docker-gc`, then **Stop**.
 :::
 
 #### Check that it ran
@@ -331,11 +349,11 @@ After the next scheduled time, read its log:
 sudo docker logs docker-gc
 ```
 
-A run starts with "Docker GC starting." and ends with "Docker GC has completed." If you see neither, the schedule didn't match. Check the `CRON` line with `sudo docker exec docker-gc crontab -l`.
+A run starts with "Docker GC starting." and ends with "Docker GC has completed." If you see neither, the schedule didn't match. Check the `CRON` line with `sudo docker exec docker-gc crontab -l`. If the run shows "Cannot connect to the Docker daemon", see [On Docker 29 and newer, it removes nothing](#on-docker-29-and-newer-it-removes-nothing).
 
 #### Change what it removes
 
-Edit `compose/HOSTNAME/docker-gc.yml` in your Docker folder (copy it first, as in [Fix the schedule on older installs](#fix-the-schedule-on-older-installs)), save it and recreate `docker-gc` in **Tools** > **Stack Manager** > **Recreate**.
+Edit `compose/HOSTNAME/docker-gc.yml` in your Docker folder (copy it first, as in [Fix the schedule on older installs](#fix-the-schedule-on-older-installs)), save it and recreate `docker-gc` in **Tools** > **Stack Manager** > **Recreate**, or with the command in step 5 there if you have no license.
 
 - **Run it at another time:** change the `CRON` line. Use 5 parts. `0 3 * * 0` runs Sundays at 3 AM.
 - **Keep things longer:** raise `GRACE_PERIOD_SECONDS`. `1209600` is 14 days.
