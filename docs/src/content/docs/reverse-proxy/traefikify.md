@@ -29,7 +29,7 @@ videos:
     start: 321
     title: "Traefik guide: Proxmox web UI (HTTPS, self-signed) behind Traefik"
     note: "Manual Docker Compose setup. Deployrr does these steps for you; use it to understand what happens."
-last_reviewed: 2026-11-14
+last_reviewed: 2026-12-19
 status: current
 old_paths: []
 sources: []
@@ -58,7 +58,7 @@ If something is missing, Deployrr shows a **Requirements Not Met** box that list
 
 1. In Deployrr, go to **Proxy** > **Traefik** > **Traefikify**. When your server already has app rules files, the menu line shows how many, for example `2 App(s)`.
 2. Read the **Traefikify** box and select **Yes** to proceed.
-3. At "Enter a name for the App", type a lowercase name. Use `-` or `_` instead of a space.
+3. At "Enter a name for the App", type a name. Use only lowercase letters, digits, `-` and `_`, and start with a letter or digit. Deployrr changes capitals to lowercase and removes spaces. A name with any other character, such as `my.app` or `my/app`, stops with "Invalid app name" and no file is made.
 4. If a file for that name already exists, Deployrr shows **File Provider Exists** and asks if you want to overwrite it. Select **Yes** to replace it. Select **No** and Deployrr says "No changes made".
 5. Answer the next prompts one at a time:
    - **Subdomain:** the default is the name without hyphens. Use lowercase and no spaces.
@@ -78,7 +78,7 @@ Deployrr creates a file named `app-NAME.yml` in `appdata/traefik3/rules/HOSTNAME
 
 To see what such a file does and how it is made by hand, watch [Traefik guide: External apps (HTTP) behind Traefik at 9:03](https://youtu.be/6S9PwhAlZUs?t=543) (manual Docker Compose setup). For background, read [UDMS part 18: Adding non-Docker or external apps behind Traefik](https://www.simplehomelab.com/udms-18-traefik-docker-compose-guide/#Adding_non-Docker_or_External_Apps_Behind_Traefik) (manual setup; paths and names differ from Deployrr).
 
-If a prompt gets an empty answer, or the protocol is not `http` or `https`, Deployrr stops with a message such as "Port number missing" and creates no file. It then says "File provider addition aborted - you may start over if needed". Run **Traefikify** again.
+If a prompt gets an empty answer, the name is refused, or the protocol is not `http` or `https`, Deployrr stops with a message such as "App name empty" or "Port number missing" and creates no file. It then says "File provider addition aborted - you may start over if needed". Run **Traefikify** again.
 
 ### Login methods
 
@@ -147,17 +147,17 @@ Un-Traefikify has the same requirements as Traefikify.
 
 1. Optional: make a backup from the **Tools** menu first. The delete warning recommends it.
 2. In Deployrr, go to **Proxy** > **Traefik** > **Un-Traefikify**.
-3. In the **Traefik File Providers** list, select the file to delete, for example `app-jellyfin.yml`. The box shows how many files it found.
+3. In the **Traefik File Providers** list, select the file to delete, for example `app-jellyfin.yml`. The box shows how many files it found. Files of apps you installed from the Deployrr menu are marked **installed app**.
 4. Select **Delete**.
-5. Read the warning and select **Yes** to delete the file. Select **No** to keep it. Deployrr then says the file "was not deleted".
+5. Read the warning. For a file marked **installed app**, it also says that deleting the file leaves the app installed. **No** is selected first, so pressing Enter keeps the file and Deployrr says it "was not deleted". Select **Yes** to delete the file.
 6. Read the success box. It says "Traefik will automatically stop routing to this app."
-7. If the Dashboard is running and has an entry for the app, Deployrr asks **Remove from Dashboard?**. Select **Yes** to remove it. A **Dashboard Updated** box confirms it.
+7. If the Dashboard is running and has an entry for the app, Deployrr asks **Remove from Dashboard?**. Select **Yes** to remove it. A **Dashboard Updated** box confirms it. Deployrr looks for the entry under the app's name. If you used a different subdomain, for example the default one for a name with a hyphen, it doesn't find the entry and doesn't ask. Delete the entry in `services.yaml` by hand (see [Set up and maintain the Deployrr Dashboard](/using-deployrr/dashboard/)). **ReDash** adds it back, so delete it again after each ReDash.
 8. The list shows again, so you can delete more files. Select **Back** when you are done.
 
 If you see "No file providers found", there is nothing to remove.
 
 :::caution
-The list shows every app rules file in the rules folder. That includes files Deployrr made when you installed apps from its menu behind Traefik, and the file for the Deployrr Dashboard that Traefik Production makes. It is not only apps you added with Traefikify. Delete a file only if you want that app to stop being reachable through Traefik.
+The list shows every app rules file in the rules folder, not only apps you added with Traefikify. That includes files Deployrr made when you installed apps from its menu behind Traefik (marked **installed app**), such as the file for the Deployrr Dashboard. Deleting such a file only takes the app off Traefik and leaves it installed. To remove the app, use **Apps** > **Manage Apps** > **Remove** instead. Delete a file only if you want that app to stop being reachable through Traefik.
 :::
 
 Un-Traefikify deletes only the rules file and, if you agree, the Dashboard entry. The app itself keeps running, and your DNS records stay as they are.
