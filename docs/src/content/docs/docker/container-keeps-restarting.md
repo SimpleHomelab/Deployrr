@@ -35,7 +35,7 @@ videos:
     start: 171
     title: "DeUnhealth video: health check and automatic restart of an unhealthy container"
     note: Manual Docker Compose setup. In Deployrr v6, install DeUnhealth from the Apps menu; only qBittorrent VPN has the label already.
-last_reviewed: 2026-11-14
+last_reviewed: 2026-12-19
 status: current
 old_paths: []
 sources: []
@@ -99,7 +99,12 @@ A container that restarts every few seconds fills its log and can use a lot of C
 
 The same menu has **Restart**. One restart sometimes clears a short problem. If the app goes back to `Restarting` or `unhealthy`, stop it and read on.
 
-Core apps such as Traefik are not in Manage Apps. **Tools** > **Stack Manager** > **Stop Container** lists only containers that are running at that moment, so a container in a crash loop is often missing from it. In both cases, use the terminal. This is a general Docker command. Replace `CONTAINER` with the container name. This is a value you fill in.
+Core apps such as Traefik are not in Manage Apps. Use **Tools** > **Stack Manager** > **Stop Container** instead. It lists containers that are running or restarting, so it includes a container in a crash loop.
+
+1. At "Select an app to stop:", type the number of the container and press Enter.
+2. Look for "APP stopped". If you see "Could not stop APP. See Docker's message above.", read the lines above it.
+
+You can also use the terminal. This is a general Docker command. Replace `CONTAINER` with the container name. This is a value you fill in.
 
 ```bash
 sudo docker stop CONTAINER
@@ -189,9 +194,9 @@ After you fix the cause, bring the app back.
 
 1. In Deployrr, go to **Tools** > **Stack Manager** > **Start Container**.
 2. At "Select an app to start:", type the number of the app and press Enter.
-3. Look for "APP started".
+3. Look for "APP started". If you see "Could not start APP. If it is disabled, use Stack Manager > Enable.", turn the app back on with **Enable**, or read its log (step 3).
 
-The list shows every container that is not running, including one that is restarting. If you see "No exited containers found.", every container is already running. Use **Recreate** to apply a change. You can also use **Apps** > **Manage Apps** > the app > **Start** and look for "APP started successfully".
+The list shows every container that is stopped. A container that is still restarting is not in it: stop it first (step 2). If you see "No exited containers found.", every container is running or restarting. Use **Recreate** to apply a change. You can also use **Apps** > **Manage Apps** > the app > **Start** and look for "APP started successfully".
 
 If you edited the app's compose file or `.env` values, recreate the app so it picks up the change:
 
