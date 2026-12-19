@@ -39,7 +39,7 @@ videos:
   - id: olFVgvwjve0
     start: 150
     title: "ZeroTier tutorial: create a network and connect your devices"
-last_reviewed: 2026-11-14
+last_reviewed: 2026-12-19
 status: current
 old_paths: []
 sources: []
@@ -220,7 +220,7 @@ This is Option D. Both apps are in **Apps** > **Browse Apps**. Neither has a web
 ### ZeroTier
 
 1. Sign in at `my.zerotier.com`, create a network, and copy its Network ID.
-2. In Deployrr, go to **Apps** > **Browse Apps**, select **ZeroTier** and choose **Install**. At `Do you want to install this app?`, choose **Yes**. The **ZeroTier Host Networking** box says you will open apps at `ZEROTIER-IP:PORT`. Select **OK**.
+2. In Deployrr, go to **Apps** > **Browse Apps**, select **ZeroTier** and choose **Install**. At `Do you want to install this app?`, choose **Yes**. The **ZeroTier Host Networking** box says you will open apps at `ZEROTIER-IP:PORT` and asks `Do you wish to proceed?`. Choose **Yes**. **No** cancels the install.
 3. At **ZeroTier - Configuration**, which asks `Enter value for ZEROTIER_NETWORKID:`, paste the Network ID. Deployrr joins the server to the network after the install. If you leave it empty, or the join fails, join later with:
 
    ```bash
@@ -239,7 +239,7 @@ Your domain must use Cloudflare for DNS. See [Cloudflare for Deployrr](/networki
 
 1. In the Cloudflare Zero Trust dashboard, create a tunnel of type Cloudflared. Cloudflare shows an install command with a long token in it. Copy only the token.
 2. In Deployrr, go to **Apps** > **Browse Apps**, select **Cloudflare Tunnel** and choose **Install**. At `Do you want to install this app?`, choose **Yes**. At the **Cloudflare Tunnel Token Required** box, choose **Yes**.
-3. At **Cloudflare Tunnel - Configuration**, which asks `Enter value for CLOUDFLARE_TUNNEL_TOKEN:`, paste the token. Don't leave it empty. The box accepts an empty value, but the tunnel can't connect without a token.
+3. At **Cloudflare Tunnel - Configuration**, which asks `Enter value for CLOUDFLARE_TUNNEL_TOKEN:`, paste the token. If you leave it empty, the **Cloudflare Tunnel - Value Required** box says the token `is required and was left empty`, and the install stops. Install the app again and paste the token. When you reinstall the app later, the box is empty again, so have the token ready.
 4. Back in Cloudflare, add a public hostname to the tunnel for each app. Pick the subdomain and your domain, and set the service to `http://localhost:PORT`, with the app's port. The tunnel runs on the server's own network, so `localhost` reaches the app.
 5. Turn off Wi-Fi on your phone and open `https://app.YOUR_DOMAIN`.
 
