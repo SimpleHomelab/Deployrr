@@ -24,7 +24,7 @@ videos:
     start: 250
     title: "Ultimate Docker Server: files, folders and permissions"
     note: "Manual Docker Compose setup. It sets permissions on the Docker folder; the same Linux steps apply to a media folder."
-last_reviewed: 2026-11-11
+last_reviewed: 2026-12-18
 status: current
 old_paths: ["/using-deployrr/folders"]
 sources: []
@@ -80,7 +80,11 @@ The new path now shows next to the entry. If you choose **Cancel** at the confir
 
 Deployrr creates a missing folder for you, and makes your Linux user its owner. You do not need to create it first. For the Downloads Folder, Deployrr also gives your user read and write access to the folder and what is in it.
 
-If you type a path with more than one new folder, such as `/data/a/b`, only the last folder (`b`) gets your user as owner. The new folders above it stay owned by root. To avoid this, create the parent folders first, or fix the owner afterwards as shown in [The app cannot read or write the folder](#the-app-cannot-read-or-write-the-folder).
+If you type a path with more than one new folder, such as `/data/a/b`, every folder Deployrr creates (`a` and `b`) belongs to your user. Folders that already existed keep their owner.
+
+:::note[Folders created before v6.0.43]
+Older versions made only the last new folder yours. The new folders above it belonged to root. If you set a folder that way, check the parent folders with `ls -ld` and fix the owner as shown in [The app cannot read or write the folder](#the-app-cannot-read-or-write-the-folder). Run the `chown` only on folders Deployrr created for you, not on a folder that existed before.
+:::
 
 :::caution
 Do not pick a folder on a NAS that is not mounted. If the mount is down when you confirm, the path is just an empty folder on your server's own disk. Mount first, check the files are there, then pick the folder.
@@ -180,7 +184,7 @@ Where the value lives: Deployrr saves each path in the `.env` file in your Docke
 | Photos Folder | `PHOTOSDIR` |
 | Podcasts Folder | `PODCASTSDIR` |
 
-Change the path in **System** > **Folders**. Do not edit the `.env` file by hand or with **Tools** > **.env Editor** unless you know why.
+Change the path in **System** > **Folders**. Do not edit the `.env` file by hand or with **Tools** > **.env Editor** unless you know why. The **.env Editor** needs a Pro license. If you do use it, it saves the value in single quotes and moves the variable to the end of `.env`. A value with a single quote (`'`) in it is refused, and you see "Value Not Saved". See [Edit .env values and secrets](/using-deployrr/edit-env-and-secrets/).
 
 :::caution
 Changing a folder does not move any files. The files stay at the old path. Move them yourself, or point the folder at the place where they already are. To copy them to a new disk safely, see [Move your media or Docker data to another disk](/storage/move-data-to-another-disk/). For Immich and Nextcloud, a new path that does not hold the old uploads stops the app from starting or makes it report a data folder error. See [Move the Immich or Nextcloud folder](/storage/move-data-to-another-disk/#move-the-immich-or-nextcloud-folder).
@@ -221,7 +225,7 @@ sudo docker compose --profile all -f DOCKER_FOLDER/docker-compose-HOSTNAME.yml u
 
 ### Apps you installed before you set a media folder
 
-When you install an app, Deployrr adds the media folders you have set at that time. If you set a media folder after the app is installed, the app does not get it. This is true for all three, for example Media Folder 2 or 3, or Media Folder 1 if you only had Media Folder 2 set. Recreating the app does not add it, even though the **IMPORTANT!** note on the screen only mentions recreating.
+When you install an app, Deployrr adds the media folders you have set at that time. If you set a media folder after the app is installed, the app does not get it. This is true for all three, for example Media Folder 2 or 3, or Media Folder 1 if you only had Media Folder 2 set. Recreating the app does not add it.
 
 To add it, [reinstall the app](/using-deployrr/reinstall-app/). Reinstalling keeps the app's data but replaces its compose file, so back up first as that page says.
 
@@ -249,7 +253,7 @@ If it is empty and should not be, the mount is down. See [Mount a NAS share with
 
 ### The app cannot read or write the folder
 
-This is general Linux guidance, not a Deployrr message. Deployrr makes your Linux user the owner of a folder it creates. A folder that already existed keeps its own owner. If an app says "permission denied", check who owns the folder:
+This is general Linux guidance, not a Deployrr message. Deployrr makes your Linux user the owner of the folders it creates. A folder that already existed keeps its own owner. If an app says "permission denied", check who owns the folder:
 
 ```bash
 ls -ld YOUR_FOLDER

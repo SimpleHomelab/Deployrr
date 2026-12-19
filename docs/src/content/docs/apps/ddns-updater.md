@@ -31,7 +31,7 @@ videos:
   - id: Nuo83uzTWco
     start: 277
     title: "Deployrr 6 overview: Options for CG-NAT"
-last_reviewed: 2026-11-12
+last_reviewed: 2026-12-18
 status: current
 old_paths: []
 sources: []
@@ -54,7 +54,8 @@ This is about your public IP, the address the internet sees. It is not your serv
 - You finished Prerequisites. See the [Quick start](/getting-started/quick-start/).
 - You use Cloudflare for your domain, and the A record for your root domain already exists. See [DNS records Deployrr expects](/getting-started/domain-checks-failed/#dns-records-deployrr-expects).
 - You know your Cloudflare Zone ID. In Cloudflare, select your domain and open the **Overview** tab to find it. See [Find your Zone ID](/networking/cloudflare/#find-your-zone-id). To change the token later, see [Change or rotate the token](/networking/cloudflare/#change-or-rotate-the-token).
-- You have a Cloudflare DNS API token. DDNS Updater reuses the one you typed in **Proxy** > **Traefik** > **Preparation**. That step needs a Plus or Pro license, Hybrid setup mode and Socket Proxy running. See [Set up Traefik](/reverse-proxy/traefik-setup/). If you can't run it, make a token by hand. See [If the token is empty](#if-the-token-is-empty).
+- You have a Cloudflare DNS API token. DDNS Updater reuses the one you typed in **Proxy** > **Traefik** > **Preparation**. That step needs a Plus or Pro license, Hybrid setup mode and Socket Proxy running. See [Set up Traefik](/reverse-proxy/traefik-setup/). If you can't run it, make a token by hand. See [If you have no token yet](#if-you-have-no-token-yet).
+- **Domain 1** is set in **Prerequisites**.
 
 ## Install DDNS Updater
 
@@ -66,11 +67,19 @@ This is about your public IP, the address the internet sees. It is not your serv
 6. In the **Required Information** box, paste your Cloudflare Zone ID from the **Overview** tab. The box shows what you type.
 7. If Traefik is running, Deployrr asks more questions. See [If Traefik is running](#if-traefik-is-running).
 
-Don't cancel the **Required Information** box. The install still finishes, but the Zone ID stays blank. If that happens, fill in `zone_identifier` in `config.json` by hand. See [Edit config.json](#edit-configjson).
+Deployrr sets up the app with your **Domain 1** as the domain and your record as DNS only (gray cloud).
 
-Deployrr sets up the app with your **Domain 1** as the domain.
+On a reinstall, the **Required Information** box already holds your saved Zone ID. Select **OK** to keep it. If you clear the box and select **OK**, the saved Zone ID is deleted and the install stops.
 
-The install doesn't warn you if the token is empty. After the install, open `config.json` and check the `"token"` line. See [If the token is empty](#if-the-token-is-empty).
+The install stops if one of these is missing. You see one of these messages, then `Pre-install hook failed`:
+
+| Message starts with | What to do |
+|---|---|
+| `Cloudflare API token not found` | Run **Proxy** > **Traefik** > **Preparation** first, or see [If you have no token yet](#if-you-have-no-token-yet). Then install again. |
+| `Cloudflare Zone ID not found` | You left the **Required Information** box empty, or cancelled it on a first install. Install again and paste the Zone ID. |
+| `Domain 1 (DOMAINNAME_1) is not set` | Set **Prerequisites** > **Domain 1**, then install again. |
+
+A stopped install starts nothing, but the Zone ID you typed and the app's compose entry stay in place. If you run **Tools** > **Stack Manager** > **Up** before you install again, it starts DDNS Updater without its settings. Fix the problem and install again.
 
 ### If Traefik is running
 
@@ -86,7 +95,7 @@ This app holds your Cloudflare token. Choose **Internal** and pick a login metho
 
 ## Edit config.json
 
-You edit `appdata/ddns-updater/config.json` in the next two sections. The steps are the same each time.
+You may need to edit `appdata/ddns-updater/config.json`, for example to set an older install to gray cloud. The steps are the same each time.
 
 :::caution
 The config file holds your Cloudflare token. Keep it private. Don't share it, and don't paste it in Discord or in a support post. Remove the token from anything you share.
@@ -121,9 +130,9 @@ If the file has a typo, copy the `.bak` file back over it and restart again.
 
 ## Set the record to gray cloud
 
-The config Deployrr writes has `"proxied": true`. DDNS Updater then turns the root A record orange (proxied) in Cloudflare. Domain Checks wants the record gray (DNS only). See [Fix orange cloud records](/getting-started/domain-checks-failed/#fix-orange-cloud-records). To see why a proxied record fails the checks, watch [Deployrr 5 walkthrough: Domain Checks and gray-cloud records at 41:44](https://youtu.be/rdqbAr0TFnQ?t=2504) (shows Deployrr v5; menus and steps differ in v6).
+Domain Checks wants the root A record gray (DNS only). See [Fix orange cloud records](/getting-started/domain-checks-failed/#fix-orange-cloud-records). To see why a proxied record fails the checks, watch [Deployrr 5 walkthrough: Domain Checks and gray-cloud records at 41:44](https://youtu.be/rdqbAr0TFnQ?t=2504) (shows Deployrr v5; menus and steps differ in v6).
 
-If you follow the gray-cloud setup, change that setting to `false`.
+Since v6.0.43, the config Deployrr writes has `"proxied": false`, so DDNS Updater keeps the record gray. Installs from before v6.0.43 have `"proxied": true` and turn the record orange. They keep that setting after you update Deployrr. To change it:
 
 1. Follow the steps in [Edit config.json](#edit-configjson).
 2. In step 4, find the line `"proxied": true,` and change it to:
@@ -132,21 +141,33 @@ If you follow the gray-cloud setup, change that setting to `false`.
    "proxied": false,
    ```
 
-## If the token is empty
+3. In Cloudflare, open **DNS** > **Records** and check the root A record. If it is still orange, switch it to **DNS only** there. DDNS Updater only changes the record when your IP changes.
 
-Deployrr copies the token from the Traefik Preparation step into the config. If you never ran that step, the `"token"` value in `config.json` is empty and DDNS Updater can't change your record.
+A reinstall also writes `"proxied": false`, but it replaces the whole `config.json`. See [After a reinstall](#after-a-reinstall).
+
+## If you have no token yet
+
+Deployrr reads the token you saved in the Traefik Preparation step, from `secrets/cf_dns_api_token` in your Docker folder. If you can't run that step, save a token there yourself before you install.
 
 1. In Cloudflare, go to **My Profile** > **API Tokens**. Make a user token, not an Account API token. Give it these two permissions:
    - Zone / Zone / Read
    - Zone / DNS / Edit
 
    See [Fix the Cloudflare token](/reverse-proxy/certificate-errors/#fix-the-cloudflare-token) for more.
-2. Follow the steps in [Edit config.json](#edit-configjson).
-3. In step 4, put the token between the quotes of the `"token"` line.
+2. Go to your Docker folder (`cdd`), and save the token. Replace `YOUR_TOKEN` with your token:
+
+   ```bash
+   printf '%s' 'YOUR_TOKEN' | sudo tee secrets/cf_dns_api_token > /dev/null
+   sudo chmod 600 secrets/cf_dns_api_token
+   ```
+
+3. Install DDNS Updater as shown above.
+
+A token saved this way is used only by DDNS Updater. Traefik still needs the Preparation step. If you run Preparation later, its token box shows this saved token. Keep it or replace it. Preparation checks the token with Cloudflare and saves nothing if the check fails.
 
 ## After a reinstall
 
-Every reinstall writes a fresh `config.json`. You lose `"proxied": false` and any token or Zone ID you added by hand. Do the edits again. Keep your `.bak` copy so you can compare. An app update with a new image leaves the file alone. See [Restart, Recreate or Reinstall](/using-deployrr/restart-recreate-reinstall/).
+Every reinstall writes a fresh `config.json` with your Domain 1, the token, the Zone ID and `"proxied": false`. Records or settings you added by hand are gone. Keep your `.bak` copy so you can add them again. An app update with a new image leaves the file alone. See [Restart, Recreate or Reinstall](/using-deployrr/restart-recreate-reinstall/).
 
 ## Check it worked
 
@@ -159,7 +180,7 @@ Every reinstall writes a fresh `config.json`. You lose `"proxied": false` and an
    ```
 
    With the Deployrr bash aliases: `dlogs ddns-updater`. Press Ctrl+C to stop following the log.
-4. In Cloudflare, open **DNS** > **Records**. The A record shows your current public IP, and the cloud is gray if you set `"proxied": false`.
+4. In Cloudflare, open **DNS** > **Records**. The A record shows your current public IP, and the cloud is gray.
 
 ## Subdomains
 
@@ -175,5 +196,5 @@ A dynamic DNS updater can't help if your ISP puts many customers behind one shar
 
 - **The web page does not open.** Check that the app is running and that you used the right port. If another app uses the port, see [Port already in use](/docker/port-already-in-use/).
 - **The log shows an error from Cloudflare.** Check the Zone ID, the domain and the token in `config.json`. The token needs Zone / Zone / Read and Zone / DNS / Edit.
-- **The record is still orange.** Set `"proxied": false` as shown above and restart the app.
+- **The record is still orange.** Check that `config.json` has `"proxied": false`, then switch the record to DNS only in Cloudflare. See [Set the record to gray cloud](#set-the-record-to-gray-cloud).
 - **Your IP changed and the record is old.** The app checks every 12 hours, so the record can stay old for a while. Read the log to see when it last checked.

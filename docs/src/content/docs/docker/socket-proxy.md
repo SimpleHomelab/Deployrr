@@ -27,7 +27,7 @@ videos:
     start: 940
     title: "Ultimate Docker Server: Docker Socket Proxy with Docker Compose"
     note: "Manual Docker Compose setup. Deployrr does these steps for you; use it to understand what happens."
-last_reviewed: 2026-11-11
+last_reviewed: 2026-12-18
 status: current
 old_paths: []
 sources: []
@@ -75,9 +75,7 @@ To see the older Deployrr 5 install, watch [Deployrr 5 walkthrough: Socket Proxy
 
 If Socket Proxy is already installed, Deployrr asks first. The box is titled **Already Installed**. It says `socket-proxy is already running` or `socket-proxy is already installed`. It tells you that reinstalling stops the existing container, recreates it with the latest image and keeps your data volumes. Choose **Yes** only if you want that.
 
-:::note
-If you choose **No** in the **Already Installed** box, the terminal still shows `Socket Proxy deployment failed`. Deployrr treats the cancel as a failed install. If you meant to cancel, you can ignore the message.
-:::
+If you choose **No**, Deployrr takes you back to the menu and changes nothing. Before v6.0.43, the terminal showed `Socket Proxy deployment failed` after **No**. Nothing had gone wrong, so you can ignore that message on older versions.
 
 ### Check it worked
 
@@ -149,7 +147,7 @@ Signs that Socket Proxy is down:
 Stack Manager needs a Basic, Plus or Pro license.
 
 1. Choose **Tools** > **Stack Manager** > **Start Container**. See [Stack Manager](/using-deployrr/stack-manager/).
-2. At `Select an app to start:`, type the number of `socket-proxy` and press Enter. The list also offers `all` and `exit`. If it says `No exited containers found.`, Socket Proxy is not stopped.
+2. At `Select an app to start:`, type the number of `socket-proxy` and press Enter. The list also offers `all` and `exit`. If it says `No exited containers found.`, Socket Proxy is not stopped. It is running, or it keeps restarting. A container that keeps restarting is not in this list. See [A container keeps restarting, is unhealthy or has exited](/docker/container-keeps-restarting/).
 3. Look for `socket-proxy started`.
 
 If it does not stay up, use **Recreate** in the same menu. Pick `socket-proxy` from the list. Or run **Docker** > **Socket Proxy** again and choose **Yes** in the **Already Installed** box.
