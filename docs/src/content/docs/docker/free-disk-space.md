@@ -27,7 +27,7 @@ videos:
     start: 2132
     title: "Traefik 3 guide: Traefik log settings and access log growth"
     note: "Manual Docker Compose setup. Deployrr does these steps for you; use it to understand what happens."
-last_reviewed: 2026-11-14
+last_reviewed: 2026-12-19
 status: current
 old_paths: []
 sources: []
@@ -270,14 +270,14 @@ These are the settings in its compose file, `compose/HOSTNAME/docker-gc.yml` in 
 
 | Setting | Value | Meaning |
 | --- | --- | --- |
-| `CRON` | `0 0 0 * * ?` | Written as a daily midnight schedule. It currently never runs. See [Make it run every night](#make-it-run-every-night). |
+| `CRON` | `0 0 * * *` | Runs every day at midnight, in the time zone set as `TZ` in your `.env` file. Installed before v6.0.43? See [Fix the schedule on older installs](#fix-the-schedule-on-older-installs). |
 | `GRACE_PERIOD_SECONDS` | `604800` | Keeps things for 7 days before removal. |
 | `FORCE_IMAGE_REMOVAL` | `1` | Forces the removal of unused images. |
 | `FORCE_CONTAINER_REMOVAL` | `0` | Does not force the removal of containers. |
 | `CLEAN_UP_VOLUMES` | `1` | Removes unused volumes. |
 | `DRY_RUN` | `0` | Does the removal for real. |
 
-A Docker GC run removes containers that exited more than 7 days ago, images that no container uses, and unused volumes. This is how the image behaves, not something Deployrr adds. To understand how a garbage collector works in a manual setup, read [UDMS part 14: Docker Garbage Collector](https://www.simplehomelab.com/udms-14-docker-media-server/#16_Docker_Garbage_Collector) (manual setup, for background only; Deployrr v6 runs it through Socket Proxy with the settings above).
+A Docker GC run removes containers that exited more than 7 days ago, images that no container uses, and all unused (dangling) volumes. The first run happens at the first midnight after the install, so decide on volumes before then (see [Change what it removes](#change-what-it-removes)). This is how the image behaves, not something Deployrr adds. To understand how a garbage collector works in a manual setup, read [UDMS part 14: Docker Garbage Collector](https://www.simplehomelab.com/udms-14-docker-media-server/#16_Docker_Garbage_Collector) (manual setup, for background only; Deployrr v6 runs it through Socket Proxy with the settings above).
 
 :::caution
 Docker GC removes unused volumes. Removing a volume deletes its data for good. Read the warning in [Pick a cleanup alias](#pick-a-cleanup-alias) and make a [backup](/using-deployrr/backups/) first.
@@ -285,9 +285,9 @@ Docker GC removes unused volumes. Removing a volume deletes its data for good. R
 If an app has been stopped for more than 7 days, Docker GC can remove its container. Its settings stay in your Docker folder. Use **Tools** > **Stack Manager** > **Up** to create the container again.
 :::
 
-#### Make it run every night
+#### Fix the schedule on older installs
 
-The image reads `CRON` as a normal 5-part schedule: minute, hour, day of month, month, day of week. The schedule in the compose file currently has 6 parts, so the third `0` lands on the day of month, and there is no day 0. The job currently never starts. Set a 5-part schedule yourself:
+If you installed Docker GC before Deployrr v6.0.43, its compose file has the old schedule `0 0 0 * * ?`. The image reads `CRON` as a normal 5-part schedule: minute, hour, day of month, month, day of week. The old value has 6 parts, so the third `0` lands on the day of month, and there is no day 0. The job never starts. Updating Deployrr doesn't change the file, so fix it yourself:
 
 1. Make a copy of the compose file. Run this from your Docker folder, and replace `HOSTNAME` with your server's hostname:
 
@@ -301,11 +301,16 @@ The image reads `CRON` as a normal 5-part schedule: minute, hour, day of month, 
          - CRON=0 0 * * *
    ```
 
-   This runs every day at midnight. `0 3 * * 0` runs Sundays at 3 AM. Keep the line's indent as it was.
+   This runs every day at midnight. Keep the line's indent as it was.
 
 3. Decide on volumes before the first run. To keep unused volumes, set `CLEAN_UP_VOLUMES=0`. Images and old containers are still cleaned.
 4. Save the file.
-5. Go to **Tools** > **Stack Manager** > **Recreate**. In the numbered list, pick `docker-gc`.
+5. Go to **Tools** > **Stack Manager** > **Recreate**. In the numbered list, pick `docker-gc`. Stack Manager needs a Basic, Plus or Pro license. Without one, run this instead (replace `DOCKER_FOLDER` with your Docker folder):
+
+   ```bash
+   sudo docker compose --profile all -f DOCKER_FOLDER/docker-compose-$(hostname).yml up -d --force-recreate docker-gc
+   ```
+
 6. Check the schedule the container uses:
 
    ```bash
@@ -314,18 +319,25 @@ The image reads `CRON` as a normal 5-part schedule: minute, hour, day of month, 
 
    The line should start with `0 0 * * *`.
 
-7. After the next scheduled time, read its log:
+:::caution
+From the next midnight, Docker GC cleans up for the first time. It removes exited containers older than 7 days, unused images and all unused volumes, for example named volumes of apps you removed. Make a [backup](/using-deployrr/backups/) first. If you don't want the cleanup, stop Docker GC in **Apps** > **Manage Apps**: pick `docker-gc`, then **Stop**.
+:::
 
-   ```bash
-   sudo docker logs docker-gc
-   ```
+#### Check that it ran
 
-   A run starts with "Docker GC starting." and ends with "Docker GC has completed." If you see neither, the schedule didn't match. Check the `CRON` line again.
+After the next scheduled time, read its log:
+
+```bash
+sudo docker logs docker-gc
+```
+
+A run starts with "Docker GC starting." and ends with "Docker GC has completed." If you see neither, the schedule didn't match. Check the `CRON` line with `sudo docker exec docker-gc crontab -l`.
 
 #### Change what it removes
 
-Edit the same file, save it and recreate `docker-gc` as in the steps above.
+Edit `compose/HOSTNAME/docker-gc.yml` in your Docker folder (copy it first, as in [Fix the schedule on older installs](#fix-the-schedule-on-older-installs)), save it and recreate `docker-gc` in **Tools** > **Stack Manager** > **Recreate**.
 
+- **Run it at another time:** change the `CRON` line. Use 5 parts. `0 3 * * 0` runs Sundays at 3 AM.
 - **Keep things longer:** raise `GRACE_PERIOD_SECONDS`. `1209600` is 14 days.
 - **Keep unused volumes:** set `CLEAN_UP_VOLUMES=0`.
 - **Keep an image:** add it to `appdata/docker-gc/docker-gc-exclude` in your Docker folder, one per line. Use the name and tag, like `lscr.io/linuxserver/plex:latest`, or the 12-character image ID that `sudo docker images` shows. The file ships with only the Docker GC image in it.
@@ -343,7 +355,7 @@ Recreate it and read `sudo docker logs docker-gc` after the next run. Look for "
 
 #### What a reinstall resets
 
-Deployrr writes `docker-gc.yml` and the exclude file again on every install or reinstall of Docker GC, including **Apps** > **Manage Apps** > the app > **Manage** > **Reinstall** (shown when the app is stopped). Your `CRON` fix, other settings and excluded images are lost then, and the schedule stops working again. Keep your own copy of both files (see [What overwrites your changes](/using-deployrr/what-overwrites-your-changes/)) and put your changes back after a reinstall. **Tools** > **Stack Manager** > **Recreate** keeps your edits.
+Deployrr writes `docker-gc.yml` and the exclude file again on every install or reinstall of Docker GC, including **Apps** > **Manage Apps** > the app > **Manage** > **Reinstall** (shown when the app is stopped). Since v6.0.43 a reinstall writes the working daily schedule, but your own `CRON` time, other settings and excluded images are lost. Keep your own copy of both files (see [What overwrites your changes](/using-deployrr/what-overwrites-your-changes/)) and put your changes back after a reinstall. **Tools** > **Stack Manager** > **Recreate** keeps your edits.
 
 ### Limit container log size
 
