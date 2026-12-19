@@ -15,6 +15,7 @@ symptoms:
   - "docker-compose-HOSTNAME.yml is malformed"
   - Setup Docker Environment stops after "Creating starter compose files..."
   - Installing Socket Proxy or Deployrr Dashboard ends with a malformed compose file error
+  - 'App install stops with "Docker Compose failed to pull image for APP" and "no such service: APP"'
   - "Compose Validation Error"
   - "One or more compose files has errors"
 related:
@@ -27,7 +28,7 @@ videos:
     start: 842
     title: "Docker Compose walkthrough: main compose file with networks, include and YAML spacing"
     note: "Manual Docker Compose setup. Deployrr does these steps for you; use it to understand what happens."
-last_reviewed: 2026-11-08
+last_reviewed: 2026-12-19
 status: current
 old_paths: ["/docker/docker-compose-malformed"]
 sources:
@@ -47,6 +48,8 @@ You run **Prerequisites** > **Environment** (Setup Docker Environment). Deployrr
 Deployrr then points you to the documentation and says you can generate a troubleshooting log from the Settings menu.
 
 You can see the same message after installing **Socket Proxy** or **Deployrr Dashboard** from the **Docker** menu. Both installs check the main compose file when they finish. Other app installs don't run this check.
+
+Other app installs show the problem differently when the `SERVICE-PLACEHOLDER-DO-NOT-DELETE` line is missing. The install stops with "Docker Compose failed to pull image for APP", and Docker's message just above it says `no such service: APP`. The app was never added to the main compose file. Fix the file with [Option 1](#option-1-put-the-lines-back-by-hand-keeps-your-apps), then install the app again.
 
 A different problem shows up in **Tools** > **Diagnostics**:
 
@@ -114,23 +117,30 @@ When the error comes after a **Socket Proxy** or **Deployrr Dashboard** install,
 
    Each placeholder goes at the end of its section. Keep your own lines above it. Watch for spaces at the end of a placeholder line; they count as extra text.
 
-4. Check the `include:` list. Apps you installed while a placeholder was missing were never added to it, and Deployrr didn't warn you. Every app file in `compose/HOSTNAME/` needs a line like `  - compose/$HOSTNAME/sonarr.yml` above the service placeholder. Type `$HOSTNAME` as written, not your machine's name.
+4. Check the `include:` list. Apps you installed while a placeholder was missing were never added to it. Every app file in `compose/HOSTNAME/` needs a line like `  - compose/$HOSTNAME/sonarr.yml` above the service placeholder. Type `$HOSTNAME` as written, not your machine's name.
 5. Save the file.
 6. Run the **Socket Proxy** or **Deployrr Dashboard** install again from the **Docker** menu. Deployrr shows an **Already Installed** box. Choose yes. It recreates the container and keeps its data. This time the check passes.
 
 ### Option 2: Rebuild the file with the Environment step
 
-Use this if the file is badly damaged or you have no apps yet. A rebuild always replaces the main compose file and `custom.yml` with fresh starter files.
+Use this if the file is badly damaged or you have no apps yet. A rebuild always replaces the main compose file with a fresh starter file.
 
 1. Back up first. With a Pro license, use **Tools** > **Backups** > **Backup** (see [Back up and restore your Docker folder](/using-deployrr/backups/)). It stops all running containers while it works. With any other license, copy your Docker folder somewhere safe by hand. Either way, keep your `custom.yml` and the app files in `compose/HOSTNAME/`.
 2. Go to **Prerequisites** > **Environment**.
 3. If Deployrr says the Docker Environment is already set up, read the warning. Choose **Yes** to continue.
-4. If Deployrr asks what to do with your existing Docker folder, you see three options:
-   - **Reuse**: keeps `appdata`, `.env` and `secrets`. Everything else in the folder is removed, including the app files in `compose/HOSTNAME/`. The menu says it keeps `custom.yml`, but your `custom.yml` is then replaced with the starter one. Reuse needs a Backups folder that is set under **Prerequisites** > **Backups Folder** and exists on disk. Without it, Deployrr says "Cannot preserve data" and stops.
-   - **Recreate**: deletes everything in the Docker folder. Deployrr copies the folder to your Backups folder first, if one is set. With no Backups folder, nothing is kept.
+4. If the Docker folder already contains files, Deployrr asks what to do with it. You see three options:
+   - **Reuse**: keeps `appdata`, `.env`, `secrets` and your `custom.yml` where they are. Everything else is removed, except hidden files. That includes the other app files in `compose/HOSTNAME/` and the compose folders of any other hostname. Deployrr then shows "Custom compose file kept".
+   - **Recreate**: deletes everything except hidden files such as `.env`. That includes `appdata`, `secrets` and `custom.yml`. If your Backups folder is set and exists, Deployrr first copies the Docker folder there as `docker_backup_DATE_TIME`. If that copy fails, nothing is deleted. If no Backups folder is set, or it doesn't exist, a **No Backup Copy** box asks if you want to delete anyway. It defaults to **No**.
    - **Exit**: makes no changes.
+
+   If your Backups folder is inside the Docker folder, **Reuse** and **Recreate** both stop and change nothing. Set a Backups folder outside the Docker folder under **Prerequisites** > **Backups Folder**, move your backups there, and run **Environment** again.
 5. Wait for the "Creating starter compose files..." step. You should see "Base compose file created" with the file name, then "Compose file placeholders verified".
-6. Copy your own services back into the new `custom.yml` from your backup. Install your apps again, so Deployrr adds them back to the stack.
+6. After **Recreate**, copy your own services back into the new `custom.yml` from your backup.
+7. After **Reuse** or **Recreate**, install your apps again, so Deployrr adds them back to the stack.
+
+:::note
+Before v6.0.43, **Reuse** always reset your `custom.yml` to the starter one, and it moved your data out of the folder and back, which could lose it. [Update Deployrr](/getting-started/updating-deployrr/) before you rebuild.
+:::
 
 ### Find a YAML error
 
@@ -173,4 +183,4 @@ Generate a log and share it when you ask for help:
 ## Check it worked
 
 1. The step that failed now finishes. For **Prerequisites** > **Environment**, you see "Compose file placeholders verified" and "Docker Environment setup complete".
-2. Selecting **Tools** > **Diagnostics** > **YAML Yoda** shows "All good!". This only proves there are no syntax errors and no missing included files.
+2. Selecting **Tools** > **Diagnostics** > **YAML Yoda** shows "All good!". This only means no common syntax errors were found.

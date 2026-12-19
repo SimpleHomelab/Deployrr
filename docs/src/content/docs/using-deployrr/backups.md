@@ -25,7 +25,7 @@ videos:
     start: 4808
     title: "Deployrr 5 walkthrough: Restore Backups"
     note: "Shows Deployrr v5. Menus and steps differ in v6."
-last_reviewed: 2026-11-13
+last_reviewed: 2026-12-19
 status: current
 old_paths: []
 sources: []
@@ -93,14 +93,14 @@ To see a backup made on screen, watch [Deployrr 5 walkthrough: Backups menu and 
    The **No** button is on the left and **Yes** is on the right. **No** is selected by default.
 
 6. Wait. Deployrr stops your apps and creates the backup. It says "This may take several minutes depending on data size...".
-7. Look for "Backup completed:" followed by the path of your new file.
+7. Deployrr reads the new file back to check that it is complete. Look for "Backup verified successfully" and then "Backup completed:" followed by the path of your new file.
 8. Answer "Do you want to restart the Docker stack?". Press `Y` to start your apps again.
 
 :::note
-Any key other than `Y` leaves your apps stopped.
+Any key other than `Y` or `y` leaves your apps stopped.
 :::
 
-If something goes wrong you see "Backup could not be found:" and the path.
+If the backup was cut short or can't be read, for example because the disk filled up, you see "Backup verification failed: the archive is missing, incomplete or unreadable" with the path, then "Backup could not be found:". Don't keep that file. Check the free space in your backups folder with `df -h`, then run **Backup** again. Deployrr doesn't ask to restart the stack after a failed backup, so your apps stay stopped. Start them with **Tools** > **Stack Manager** > **Up**.
 
 ## See your backups
 
@@ -127,12 +127,15 @@ A restore deletes your current Docker folder and replaces it with the contents o
 
    If you select nothing, you see "No backup file selected or operation canceled."
 
-8. Answer "Do you want to create a current backup before restoring the selected backup (y/n)?".
+8. Wait while Deployrr checks the whole backup file ("Checking" and the file name). This takes longer for a large backup. A damaged or incomplete file is refused before anything is stopped or deleted: you see that it "is incomplete or unreadable. Nothing was changed; your Docker folder and apps are as they were." Pick another backup.
+9. Answer "Do you want to create a current backup before restoring the selected backup (Y/n)?". Your apps are stopped at this point.
 
-   Press `n` to skip it. Any other key makes a backup of your current state first. That backup goes in the default backups folder.
+   Press `Enter` (or any key other than `n`) to make a backup of your current state first. That backup goes in the default backups folder. Press `n` or `N` to skip it.
 
-9. Wait for "Restore completed."
-10. Answer "Do you want to restart the Docker stack?". Press `Y` to start your apps.
+   If that backup fails, the restore stops before it deletes anything and your apps stay stopped. See [If your apps don't come back after a restore](#if-your-apps-dont-come-back-after-a-restore).
+
+10. Wait for "Restore completed."
+11. Answer "Do you want to restart the Docker stack?". Press `Y` to start your apps.
 
 ## Delete old backups
 
@@ -161,7 +164,7 @@ You see the file name followed by "deleted successfully."
    ```
 
    With the [Deployrr aliases](/using-deployrr/bash-aliases/), `dlogs APP` shows the same lines with timestamps and keeps following the log. Press `Ctrl+C` to stop. See [A container keeps restarting, is unhealthy or has exited](/docker/container-keeps-restarting/).
-3. Scroll back through the restore output and look for error lines. Deployrr deletes the old Docker folder before it unpacks the backup, so an error there can leave the folder incomplete. Run **Restore** again with the same backup, and this time press `n` at the question about a current backup. The backup of your state before the first restore (step 8 of [Restore a backup](#restore-a-backup)) is in the default backups folder, even if you restored from a custom folder.
+3. Scroll back through the restore output and look for error lines. Deployrr deletes the old Docker folder before it unpacks the backup. If unpacking fails part-way, you see "Restore failed while extracting (see the tar messages above). Your Docker folder may be incomplete. Restore again from a good backup." instead of "Restore completed." Free up space if the messages say the disk is full. Then run **Restore** again with the same backup, and this time press `n` at the question about a current backup. The backup of your state before the first restore (step 9 of [Restore a backup](#restore-a-backup)) is in the default backups folder, even if you restored from a custom folder.
 
 ## Back up one app's database
 

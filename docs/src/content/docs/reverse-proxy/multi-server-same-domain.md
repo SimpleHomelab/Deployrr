@@ -32,7 +32,7 @@ videos:
     start: 4242
     title: "Deployrr 5 walkthrough: Domain Passthrough"
     note: "Shows Deployrr v5. Menus and steps differ in v6."
-last_reviewed: 2026-11-13
+last_reviewed: 2026-12-19
 status: current
 old_paths: ["/traefik/multi-server-same-domain"]
 sources:
@@ -160,18 +160,35 @@ It needs the same things as **Traefikify**: Prerequisites done, Socket Proxy run
 Do this on the main server.
 
 1. Go to **Proxy** > **Traefik** > **Domain Passthrough** and confirm the box.
-2. Enter a name for the host, for example `synology`. Deployrr makes it lowercase.
+2. Enter a name for the host, for example `synology`. Deployrr makes it lowercase. Use a different host name for each passthrough. Two passthroughs with the same host name clash in Traefik.
 3. Enter the other server's IP address on your network, for example `192.168.1.100`.
-4. Enter the domain to pass through, for example `example.net`.
+4. Enter the domain to pass through, for example `example.net`. Deployrr makes it lowercase. Use only letters, digits, dots and hyphens, with at least one dot. A part between dots can't start or end with a hyphen. Otherwise Deployrr stops with `"DOMAIN" is not a valid domain name (for example example.com)`.
 
-All three answers are required. Deployrr saves `domain-DOMAIN.yml` in `appdata/traefik3/rules/HOSTNAME/` in your Docker folder. `HOSTNAME` is the main server's hostname. Traefik picks it up on its own, with no restart. If the file exists, Deployrr asks if you want to overwrite it.
+All three answers are required. Deployrr saves `domain-DOMAIN.yml` in `appdata/traefik3/rules/HOSTNAME/` in your Docker folder and shows `Passthrough for DOMAIN to IP is set`. `HOSTNAME` is the main server's hostname. Traefik picks the file up on its own, with no restart. If the file exists, Deployrr asks if you want to overwrite it.
+
+The passthrough covers the domain itself and all its subdomains, for example `example.net` and `app.example.net`. It doesn't catch other domains that only contain the same text, such as `myexample.net`.
 
 To remove a passthrough, move that file out of the rules folder. Traefik drops the rule. Keep the file as a backup. There is no menu item for this.
 
-:::caution
-The passthrough always goes to port 443 on the other server. That port is the Internal entrypoint of its Traefik. In Advanced Traefik mode, Internal apps listen only on 443 and External apps only on 444. If the other server uses Advanced mode, its Internal apps become reachable from the internet and its External-only apps don't load. Keep the other server in Simple mode (**Proxy** > **Traefik** > **Traefik Mode**), where new apps are always Both. Switching modes doesn't change apps you already set to Internal or External. Set those back to Both under **Manage Exposure** before you switch to Simple. If you need Internal-only apps there, protect them with a [login](/reverse-proxy/choose-login-method/) or an [IP allowlist](/reverse-proxy/restrict-access-using-ip-allowlist/).
+### If you added a passthrough before v6.0.43
 
-The passthrough file matches any address that contains the domain's text, not only that domain and its subdomains. Pick a passthrough domain that your main domain does not contain. For example, passing through `lab.net` when your main domain is `mylab.net` also catches `mylab.net`. If your main domain's apps stop loading after you add a passthrough, move the file out of the rules folder. See [Domain Passthrough is not for this](/reverse-proxy/point-root-domain-to-a-dashboard/#domain-passthrough-is-not-for-this).
+Older versions wrote the passthrough rule in an older Traefik format. That rule could catch any address that contained the domain's text, so passing through `lab.net` also caught `mylab.net` and sent your own apps to the other server. Rewrite each passthrough once. The passed-through domain may not load for a moment while you do this.
+
+1. [Back up your Docker folder](/using-deployrr/backups/).
+2. Run **Proxy** > **Traefik** > **Domain Passthrough** again with the same host name, IP address and domain, and select **Yes** to overwrite.
+3. If Deployrr doesn't ask to overwrite, you probably typed the domain with capital letters the first time, so the old file name has them too. Move the old `domain-*.yml` file out of the rules folder, then run step 2 again.
+4. Check the files. Replace `DOCKER_FOLDER` with your Docker folder. This command should print nothing:
+
+   ```bash
+   sudo grep -L 'HostSNI(' DOCKER_FOLDER/appdata/traefik3/rules/$(hostname)/domain-*.yml
+   ```
+
+   Any file it lists still has the old rule. Run step 2 again for that domain.
+
+To go back, put the old file from your backup back in the rules folder.
+
+:::caution
+The passthrough always goes to port 443 on the other server. That port is the Internal entrypoint of its Traefik. In Advanced Traefik mode, Internal apps listen only on 443 and External apps only on 444. If the other server uses Advanced mode, its Internal apps become reachable from the internet and its External-only apps don't load through the passthrough. Keep the other server in Simple mode (**Proxy** > **Traefik** > **Traefik Mode**), where new apps are always Both. Switching modes doesn't change apps you already set to Internal or External. Set those back to Both under **Manage Exposure** before you switch to Simple. If you need Internal-only apps there, protect them with a [login](/reverse-proxy/choose-login-method/) or an [IP allowlist](/reverse-proxy/restrict-access-using-ip-allowlist/).
 :::
 
 ### Check it worked
