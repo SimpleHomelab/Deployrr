@@ -25,7 +25,7 @@ further_reading:
   - title: Nextcloud admin manual, trusted domains and reverse proxy settings
     url: https://docs.nextcloud.com/server/latest/admin_manual/configuration_server/reverse_proxy_configuration.html
 videos: []
-last_reviewed: 2026-11-13
+last_reviewed: 2026-12-19
 status: current
 old_paths: []
 sources: []
@@ -51,7 +51,7 @@ Nextcloud only answers on addresses in its `trusted_domains` setting. `localhost
 
 Deployrr installs Nextcloud for you, with the admin user already set. There is no web setup page. The line `NEXTCLOUD_TRUSTED_DOMAINS` in `nextcloud.yml` only counts during that first install. After that, uncommenting it and recreating the container changes nothing. So your subdomain and your server IP may not be in the list.
 
-On an installed Nextcloud, `OVERWRITEHOST` is the setting in `nextcloud.yml` that takes effect after a Recreate. Fix 2 below covers it.
+The note Deployrr shows after the install gives the `occ` commands from Fix 1 and tells you to uncomment only `OVERWRITEHOST` (Fix 2). Versions before v6.0.43 told you to uncomment `NEXTCLOUD_TRUSTED_DOMAINS` instead, which doesn't add the domain.
 
 If you use Nextcloud without Traefik, at `http://SERVER_IP:PORT`, read [Local installs without Traefik](#local-installs-without-traefik) too.
 
@@ -59,7 +59,13 @@ If you use Nextcloud without Traefik, at `http://SERVER_IP:PORT`, read [Local in
 
 `occ` is Nextcloud's command line tool. It changes the setting safely and takes effect at once. You don't need a restart.
 
-1. See what Nextcloud trusts now:
+1. Right after the install, wait until Nextcloud has finished setting itself up. This command should show `installed: true`:
+
+   ```bash
+   sudo docker exec --user www-data nextcloud php occ status
+   ```
+
+2. See what Nextcloud trusts now:
 
    ```bash
    sudo docker exec --user www-data nextcloud php occ config:system:get trusted_domains
@@ -67,7 +73,7 @@ If you use Nextcloud without Traefik, at `http://SERVER_IP:PORT`, read [Local in
 
    It prints one address per line. The first line is index `0`. Count the lines to find the next free index. If you see `localhost` only, the next index is `1`.
 
-2. Add your subdomain at the next free index. Replace `nextcloud.example.com` with your Nextcloud address, and `1` with your free index:
+3. Add your subdomain at the next free index. Replace `nextcloud.example.com` with your Nextcloud address, and `1` with your free index:
 
    ```bash
    sudo docker exec --user www-data nextcloud php occ config:system:set trusted_domains 1 --value=nextcloud.example.com
@@ -75,11 +81,11 @@ If you use Nextcloud without Traefik, at `http://SERVER_IP:PORT`, read [Local in
 
    Leave out `https://` and any port. Nextcloud ignores the port when it compares.
 
-3. Run the command from step 1 again. Your subdomain should now be in the list.
-4. Reload Nextcloud in your browser.
+4. Run the command from step 2 again. Your subdomain should now be in the list.
+5. Reload Nextcloud in your browser.
 
 :::caution
-If you use an index that is already in the list, the command replaces that entry. Run step 1 again before each add and pick a number that is not there.
+If you use an index that is already in the list, the command replaces that entry. Run step 2 again before each add and pick a number that is not there.
 :::
 
 ## Fix 2: set OVERWRITEHOST
@@ -93,9 +99,10 @@ This option makes Nextcloud trust every address and build all its links with you
    - OVERWRITEHOST=$NEXTCLOUD_SUBDOMAIN.$DOMAINNAME_1
    ```
 
-3. You can remove the `#` in front of `NEXTCLOUD_TRUSTED_DOMAINS` too. It does no harm, but it only matters on a fresh install.
-4. Save the file.
-5. Recreate Nextcloud. Go to **Tools** > **Stack Manager** > **Recreate** and pick `nextcloud`, not `nextcloud-mariadb` or `nextcloud-redis`. This needs a Basic, Plus or Pro license. See [Stack Manager](/using-deployrr/stack-manager/). If you set up the [Deployrr bash aliases](/using-deployrr/bash-aliases/), you can run this instead:
+   Leave `NEXTCLOUD_TRUSTED_DOMAINS` as it is. It only counts on a fresh install.
+
+3. Save the file.
+4. Recreate Nextcloud. Go to **Tools** > **Stack Manager** > **Recreate** and pick `nextcloud`, not `nextcloud-mariadb` or `nextcloud-redis`. This needs a Basic, Plus or Pro license. See [Stack Manager](/using-deployrr/stack-manager/). If you set up the [Deployrr bash aliases](/using-deployrr/bash-aliases/), you can run this instead:
 
    ```bash
    dcrec nextcloud
@@ -130,7 +137,7 @@ To switch Nextcloud to plain `http`:
    # - OVERWRITEPROTOCOL=https
    ```
 
-2. Save the file and recreate Nextcloud as in Fix 2, step 5.
+2. Save the file and recreate Nextcloud as in Fix 2, step 4.
 3. Check that the setting is gone:
 
    ```bash
@@ -175,7 +182,7 @@ You also need to tell Nextcloud to trust NPM. The line `TRUSTED_PROXIES=192.168.
 
    Use a space between the ranges, not a comma.
 
-4. Save the file and recreate Nextcloud as in Fix 2, step 5.
+4. Save the file and recreate Nextcloud as in Fix 2, step 4.
 5. Check the setting:
 
    ```bash
