@@ -26,7 +26,7 @@ videos:
     start: 437
     title: "Traefik 3 guide: Homepage at the root domain and www"
     note: "Manual Docker Compose setup. Deployrr does these steps for you; use it to understand what happens."
-last_reviewed: 2026-11-13
+last_reviewed: 2026-12-19
 status: current
 old_paths: ["/traefik/point-root-domain-to-a-dashboard"]
 sources:
@@ -205,11 +205,7 @@ To compare a second domain with passthrough, read [UDMS part 26: Multiple Domain
 
 Passthrough rules are checked before app rules. An app rule on this server for a passed-through domain never answers.
 
-:::caution
-The passthrough file matches any address that contains the domain's text, not only that domain and its subdomains. Pick a passthrough domain that your main domain does not contain. For example, passing through `lab.net` when your main domain is `mylab.net` also catches `mylab.net`.
-
-If your main domain's apps stop loading after you add a passthrough, move the `domain-DOMAIN.yml` file out of the rules folder. Keep it as a backup outside the folder. Traefik drops the rule.
-:::
+The passthrough covers only that domain and its subdomains. Passthroughs added before v6.0.43 use an older rule that can also catch other domains containing the same text, for example `mylab.net` for a passthrough of `lab.net`. If your main domain's apps stop loading after you add a passthrough, rewrite it as in [If you added a passthrough before v6.0.43](/reverse-proxy/multi-server-same-domain/#if-you-added-a-passthrough-before-v6043), or move the `domain-DOMAIN.yml` file out of the rules folder. Keep it as a backup outside the folder. Traefik drops the rule.
 
 ## Common problems
 
