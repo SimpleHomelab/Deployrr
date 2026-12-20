@@ -15,7 +15,7 @@ related:
 further_reading:
   - title: Deployrr changelog
     url: https://github.com/SimpleHomelab/Deployrr/blob/main/CHANGELOG.md
-last_reviewed: 2026-11-13
+last_reviewed: 2026-12-20
 status: current
 old_paths: ["/deployrr/updating-deployrr"]
 sidebar:
