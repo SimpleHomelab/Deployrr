@@ -39,7 +39,7 @@ further_reading:
     url: https://www.simplehomelab.com/google-oauth-traefik-forward-auth-2024/
   - title: "UDMS part 21: what Authentik is and what it does (manual setup)"
     url: https://www.simplehomelab.com/udms-21-authentik-docker-compose/#What_is_Authentik
-last_reviewed: 2026-11-13
+last_reviewed: 2026-12-20
 status: current
 old_paths: []
 sources: []
@@ -170,9 +170,9 @@ If Traefik is running and the app supports it, apps you install after this get a
 Two restrictions apply in that box:
 
 - Basic HTTP Auth is refused for Portainer, Open WebUI, Kavita, Flame, Paperless-ngx and Flowise. Deployrr says "Basic Auth does not work with or is not recommended for" the app.
-- No Authentication is refused for wg-easy. If you pick a refused method, Deployrr shows the message and asks again.
+- No Authentication is refused for wg-easy. Deployrr says "No authentication is risky for" the app.
 
-Manage Auth does not apply these restrictions. Avoid picking those methods for those apps there too.
+If you pick a refused method, Deployrr shows the message and asks again. **Skip** still gives the app No Authentication, also for wg-easy, so pick a method for wg-easy instead of skipping. Manage Auth applies the same two restrictions (see below).
 
 For apps you already have, use **Manage Auth**.
 
@@ -187,6 +187,12 @@ Manage Auth needs a Pro license, all **Prerequisites** done, **Setup Mode** set 
 5. In the next box, read "Current Authentication". Under "Select new authentication method", pick the new one.
 6. Read the **Success** box. It shows the previous and new method.
 7. Repeat steps 4 to 6 for each app. Choose **Back** when you are done.
+
+Manage Auth refuses Basic HTTP Auth for Portainer, Open WebUI, Kavita, Flame, Paperless-ngx and Flowise, and No Authentication for wg-easy, the same as at install. It shows the reason and "Nothing was changed. Select APP again to pick another method.", then goes back to the app list. Select the app again and pick another method.
+
+:::note
+Before Deployrr v6.0.43, Manage Auth let you pick those methods for those apps. If you set one of them that way, pick another method for the app now.
+:::
 
 If you see "No apps with authentication chains were found", add apps first with **Proxy** > **Traefik** > **Traefikify**, or install an app while Traefik is running.
 
