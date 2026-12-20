@@ -35,7 +35,7 @@ videos:
     start: 171
     title: "DeUnhealth video: health check and automatic restart of an unhealthy container"
     note: Manual Docker Compose setup. In Deployrr v6, install DeUnhealth from the Apps menu; only qBittorrent VPN has the label already.
-last_reviewed: 2026-12-19
+last_reviewed: 2026-12-20
 status: current
 old_paths: []
 sources: []
@@ -194,7 +194,7 @@ After you fix the cause, bring the app back.
 
 1. In Deployrr, go to **Tools** > **Stack Manager** > **Start Container**.
 2. At "Select an app to start:", type the number of the app and press Enter.
-3. Look for "APP started". If you see "Could not start APP. If it is disabled, use Stack Manager > Enable.", turn the app back on with **Enable**, or read its log (step 3).
+3. Look for "APP started". If you see "Could not start APP. If it is disabled, use Stack Manager > Enable. Check: sudo docker logs APP", turn the app back on with **Enable**, or read its log (step 3).
 
 The list shows every container that is stopped. A container that is still restarting is not in it: stop it first (step 2). If you see "No exited containers found.", every container is running or restarting. Use **Recreate** to apply a change. You can also use **Apps** > **Manage Apps** > the app > **Start** and look for "APP started successfully".
 
