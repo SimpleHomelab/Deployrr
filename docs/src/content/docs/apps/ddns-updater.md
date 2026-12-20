@@ -31,7 +31,7 @@ videos:
   - id: Nuo83uzTWco
     start: 277
     title: "Deployrr 6 overview: Options for CG-NAT"
-last_reviewed: 2026-12-18
+last_reviewed: 2026-12-20
 status: current
 old_paths: []
 sources: []
@@ -67,7 +67,7 @@ This is about your public IP, the address the internet sees. It is not your serv
 6. In the **Required Information** box, paste your Cloudflare Zone ID from the **Overview** tab. The box shows what you type.
 7. If Traefik is running, Deployrr asks more questions. See [If Traefik is running](#if-traefik-is-running).
 
-Deployrr sets up the app with your **Domain 1** as the domain and your record as DNS only (gray cloud).
+Deployrr sets up the app with your **Domain 1** as the domain and `"proxied": false`, so each update keeps the record DNS only (gray cloud). DDNS Updater changes the record only when your IP changes. If the record is orange now, switch it to **DNS only** in Cloudflare yourself. See [Set the record to gray cloud](#set-the-record-to-gray-cloud).
 
 On a reinstall, the **Required Information** box already holds your saved Zone ID. Select **OK** to keep it. If you clear the box and select **OK**, the saved Zone ID is deleted and the install stops.
 
@@ -154,10 +154,12 @@ Deployrr reads the token you saved in the Traefik Preparation step, from `secret
    - Zone / DNS / Edit
 
    See [Fix the Cloudflare token](/reverse-proxy/certificate-errors/#fix-the-cloudflare-token) for more.
-2. Go to your Docker folder (`cdd`), and save the token. Replace `YOUR_TOKEN` with your token:
+2. Go to your Docker folder (`cdd`). Run the first command, paste your token and press Enter. Nothing shows while you paste, and the token stays out of your shell history. Then run the rest:
 
    ```bash
-   printf '%s' 'YOUR_TOKEN' | sudo tee secrets/cf_dns_api_token > /dev/null
+   read -rs CF_TOKEN
+   printf '%s' "$CF_TOKEN" | sudo tee secrets/cf_dns_api_token > /dev/null
+   unset CF_TOKEN
    sudo chmod 600 secrets/cf_dns_api_token
    ```
 
@@ -180,7 +182,7 @@ Every reinstall writes a fresh `config.json` with your Domain 1, the token, the 
    ```
 
    With the Deployrr bash aliases: `dlogs ddns-updater`. Press Ctrl+C to stop following the log.
-4. In Cloudflare, open **DNS** > **Records**. The A record shows your current public IP, and the cloud is gray.
+4. In Cloudflare, open **DNS** > **Records**. The A record shows your current public IP. If the cloud is still orange, switch it to **DNS only**. See [Set the record to gray cloud](#set-the-record-to-gray-cloud).
 
 ## Subdomains
 

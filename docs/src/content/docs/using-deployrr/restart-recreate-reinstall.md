@@ -16,7 +16,7 @@ related:
   - storage/folders
   - using-deployrr/manage-apps
   - using-deployrr/bash-aliases
-last_reviewed: 2026-11-12
+last_reviewed: 2026-12-20
 status: current
 old_paths: []
 sources: []

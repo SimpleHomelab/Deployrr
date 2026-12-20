@@ -105,7 +105,7 @@ A **Full** delete removes Pi-hole's data and settings, including its saved port 
 :::
 
 :::note
-On Debian, **Prerequisites** > **Packages** rewrites `/etc/systemd/resolved.conf` in its `Configuring DNS resolver for Debian...` step. The first time, it saves your old file as `/etc/systemd/resolved.conf.bak`. Later runs keep that backup and show `Original DNS configuration already backed up: /etc/systemd/resolved.conf.bak (kept)`. Each run then writes a new file with Cloudflare and Google as DNS servers, unless the backup failed. In that case it leaves the file alone. The new file has no `DNSStubListener=no` line. If you ran Packages more than once on a version before v6.0.43, your `.bak` file may already hold Deployrr's settings instead of your original. If you run that step again, add the line back and restart systemd-resolved. Deployrr does not change this file on Ubuntu.
+On Debian, **Prerequisites** > **Packages** rewrites `/etc/systemd/resolved.conf` in its `Configuring DNS resolver for Debian...` step. The first time, it saves your old file as `/etc/systemd/resolved.conf.bak`. Later runs keep that backup and show `Original DNS configuration already backed up: /etc/systemd/resolved.conf.bak (kept)`. Each run then writes a new file with Cloudflare and Google as DNS servers, unless the backup failed. In that case it leaves the file alone. The new file has no `DNSStubListener=no` line. If you run that step again, add the line back and restart systemd-resolved. Deployrr does not change this file on Ubuntu. If you ran Packages more than once on a version before v6.0.43, your `.bak` file may already hold Deployrr's settings instead of your original.
 :::
 
 ## Check it worked

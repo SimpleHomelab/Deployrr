@@ -27,7 +27,7 @@ videos:
     start: 1589
     title: "Docker Compose media server guide: host port and container port explained"
     note: "Manual Docker Compose setup. Deployrr does these steps for you; use it to understand what happens."
-last_reviewed: 2026-12-18
+last_reviewed: 2026-12-20
 status: current
 old_paths: []
 sources: []
@@ -200,7 +200,7 @@ These apps use the host network. They have no container name on the Docker netwo
 
 Homebridge and Netdata always listen on 8581 and 19999. Deployrr doesn't ask for their port at install and sets `HOMEBRIDGE_PORT` and `NETDATA_PORT` to those values. If another service already uses the port, the install stops with a **Port Unavailable** message.
 
-If you installed one of them with another port in an older version, its Dashboard link points to the wrong port. Reinstall the app while the Deployrr Dashboard is running to fix the link. A reinstall doesn't change an existing Traefik route. If the app is also behind Traefik, use **Tools > Stack Manager > Delete > Safe** (not Full, which removes the app's data) and install it again. The install asks for the subdomain and login again and writes a new Traefik route. See [Reinstall an app](/apps/reinstall-app/).
+If you installed one of them with another port in an older version, its Dashboard link points to the wrong port. Reinstall the app while the Deployrr Dashboard is running to fix the link. A reinstall doesn't change an existing Traefik route. If the app is also behind Traefik, use **Tools > Stack Manager > Delete > Safe** (not Full, which removes the app's data) and install it again. The install asks for the subdomain and login again and writes a new Traefik route. See [Reinstall an app](/using-deployrr/reinstall-app/).
 
 ## qBittorrent VPN and Gluetun
 
