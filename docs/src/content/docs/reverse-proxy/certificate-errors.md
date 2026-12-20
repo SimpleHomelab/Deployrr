@@ -22,6 +22,7 @@ symptoms:
   - "Real LetsEncrypt certificate could not be verified after restart."
   - "No certificate after 15 minutes"
   - "Invalid Cloudflare token. Please check token permissions. Nothing was saved; your existing secrets are unchanged."
+  - "Invalid Cloudflare token. Please check token permissions."
   - "Port 443 is occupied. This is needed for Traefik."
   - Traefik Staging or Production stops with a red error
   - The browser still shows Not Secure after Traefik Production
@@ -47,7 +48,7 @@ videos:
     start: 2664
     title: "Traefik 3 guide: Staging first, then Production, and Let's Encrypt rate limits"
     note: "Manual Docker Compose setup. Deployrr does these steps for you; use it to understand what happens."
-last_reviewed: 2026-12-18
+last_reviewed: 2026-12-20
 status: current
 old_paths: []
 sources: []
@@ -184,6 +185,8 @@ Traefik asks Let's Encrypt for a certificate that covers your domain and all its
 Preparation checks the token with Cloudflare before it saves anything. The token must be active, see the Cloudflare zone of your **Domain 1** (or of its parent domain, if **Domain 1** is a subdomain) and read its DNS records. After it saves your entries, you see "Cloudflare API token is valid". Preparation can't test the DNS Edit permission, so a token without Zone / DNS / Edit still passes and fails later in Staging.
 
 If Preparation shows `Invalid Cloudflare token. Please check token permissions. Nothing was saved; your existing secrets are unchanged.`, your old token, username and password are still in place. Check that you pasted the whole token, that it is not expired or deleted, that it has both permissions for your domain's zone, and that the server has internet access. Then run Preparation again.
+
+If it shows only `Invalid Cloudflare token. Please check token permissions.`, the second check, after saving, failed. Your new entries are already saved. The line under the message, if there is one, says what failed, such as a missing permission or no answer from Cloudflare. Check the same points, then run Preparation again. Before v6.0.43, Preparation had no check before saving, so a wrong token always replaced the old one first.
 
 To swap the token on a setup that already works, see [Change or rotate the token](/networking/cloudflare/#change-or-rotate-the-token).
 :::

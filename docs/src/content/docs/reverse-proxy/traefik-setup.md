@@ -32,7 +32,7 @@ videos:
     start: 533
     title: "Traefik 3 guide: create the Cloudflare DNS API token"
     note: Manual Docker Compose setup. Deployrr does these steps for you; use it to understand what happens.
-last_reviewed: 2026-12-17
+last_reviewed: 2026-12-20
 status: current
 old_paths: []
 sources: []
@@ -124,6 +124,7 @@ If Preparation stops with an error, use this table.
 | Password cannot be empty. | Type a password. |
 | Passwords do not match. | Type the same password in both fields. |
 | Invalid Cloudflare token. Please check token permissions. Nothing was saved; your existing secrets are unchanged. | Your old username, password and token are still in place. The token must be active, see your domain's zone and read its DNS records. Check that it is a user token with Zone / Zone / Read and Zone / DNS / Edit for your domain's zone (see [Cloudflare for Deployrr](/networking/cloudflare/)), and that the server has internet access. Then run Preparation again. |
+| Invalid Cloudflare token. Please check token permissions. | The check after saving failed, so your new entries are already saved. The line under the message, if there is one, says what failed, such as a missing permission or no answer from Cloudflare. Check the same points as in the row above, then run Preparation again. Before v6.0.43, Preparation had no check before saving, so a wrong token always replaced the old one first. |
 | Port N is occupied. This is needed for Traefik. | Another program uses that port (443, 444, 80 or 81). Stop it, then run Preparation again. See [A port is occupied](#a-port-is-occupied). |
 
 ### Run Staging
