@@ -22,7 +22,7 @@ further_reading:
     url: "https://www.simplehomelab.com/udms-part-9-bind-mount-remote-storage-in-proxmox-lxc-containers/#Why_Unprivileged_LXC_Cannot_Mount_SMBNFS_Directly"
   - title: "UDMS part 07: Test the fstab entry for an SMB mount (manual setup)"
     url: "https://www.simplehomelab.com/udms-07-mount-remote-shares-smb/#Test_fstab_Configuration"
-last_reviewed: 2026-11-13
+last_reviewed: 2026-12-20
 status: current
 old_paths: ["/host/smb-nfs-mounts"]
 sources: []
@@ -62,7 +62,7 @@ If your NAS is sometimes off or slow to start when the server boots, plan for it
 - Your server can reach the NAS on your network.
 - For SMB, you know the NAS IP address, the share name, and a NAS user name and password that can read the share.
 - For NFS, you know the NAS IP address and the export path, such as `/volume1/media`. The NAS user that owns the files must have the same UID as your Deployrr user. The first NFS prompt shows your Deployrr user's name and UID. Look up the NAS user's UID on your NAS.
-- You have an empty folder for the mount, or you are happy to let Deployrr create one.
+- You have an empty folder for the mount, or you are happy to let Deployrr create one. For SMB, the path can't have spaces and the folder can't already be in `/etc/fstab`.
 
 :::note
 In a Proxmox LXC container, after you choose **Yes** at the first prompt, Deployrr shows "Not Supported". The text says: "SMB mounting is only supported on VPS, Barebones, or Virtual Machine systems. If you are using a Proxmox LXC, then use Bind Mounts or Rclone." The NFS option shows the same text with "NFS". Use a [Proxmox bind mount](/host/proxmox-lxc/#bind-mount-a-folder-into-the-container) or [Rclone](/storage/rclone-smb-setup/) instead. To understand why an unprivileged LXC can't mount a share itself, read [UDMS part 09: Why an unprivileged LXC cannot mount SMB or NFS directly](https://www.simplehomelab.com/udms-part-9-bind-mount-remote-storage-in-proxmox-lxc-containers/#Why_Unprivileged_LXC_Cannot_Mount_SMBNFS_Directly) (manual setup, background only). If Docker itself fails in your LXC, see [Docker fails with "failed to create shim task"](/host/shim-task-debian/).
@@ -80,16 +80,20 @@ In a Proxmox LXC container, after you choose **Yes** at the first prompt, Deploy
    - **Server IP** is the IP address of your NAS, such as `192.168.5.112`.
    - **Share Name** is the name of the share on the NAS, such as `media`.
    - **Username** is your NAS user name.
-   - **Password** is your NAS password.
+   - **Password** is your NAS password. It shows as asterisks while you type.
 6. Select **OK**. If you cancel instead, you see "SMB mount setup was cancelled."
 7. Read "Select an empty directory as mount point for the SMB share" and select **OK**.
 8. Read the **Directory Browser - Instructions** and select **OK**.
 9. In the browser, pick the mount folder. It starts at `/`. Up and Down move, Spacebar opens a folder, Tab switches to the buttons and Esc cancels. To make a new folder, type its name at the end of the path, such as `/media/nas`.
 10. Select **Select**, then choose **Confirm**. Deployrr creates the folder if it does not exist. If you choose **Cancel** here, you see "Directory selection cancelled" and go back to the **Mounts** menu.
-11. Wait for the **Success** box: "SMB share mounted successfully at" and your folder.
 
-:::caution
-The password field does not hide what you type. Check that nobody can see your screen. Deployrr saves the user name and password in `/etc/samba/credentials`, which only root can read. All SMB mounts added this way share that one file. Each **SMB Mount** run overwrites it right after the form, even if you cancel later or the mount fails. That changes the login for your earlier SMB mounts too. Use the same NAS user every time.
+    If the folder is already used by a line in `/etc/fstab`, or its path has a space in it, you see "is already in /etc/fstab or contains spaces. Choose another folder. Nothing was changed." Run **SMB Mount** again and pick another folder, such as `/media/nas2`.
+11. Wait for the **Success** box: "SMB share mounted successfully at" and your folder. Deployrr mounts only the new share. Your other mounts are not touched.
+
+Deployrr saves the user name and password in a file for this share only, `/etc/samba/credentials-SERVER-SHARE-` followed by 8 characters (digits and the letters a to f), such as `/etc/samba/credentials-192.168.5.112-media-1a2b3c4d`. Only root can read it. The file is written after you pick the folder, so cancelling before that changes nothing. Running **SMB Mount** again for the same server and share replaces the login for that share only.
+
+:::note[Mounts added before v6.0.43]
+SMB mounts added with an older version keep using the shared file `/etc/samba/credentials`. Older versions also showed the password as you typed it, and each run overwrote that shared file, which changed the login of every earlier SMB mount.
 :::
 
 ### Mount an NFS share
@@ -196,15 +200,23 @@ Start them again with `dcup` when the mount works. The Rclone version of this pr
    sudo reboot
    ```
 
-5. In **System** > **Mounts**, the number before "defined" next to **SMB Mount** or **NFS Mount** has gone up. It counts entries in `/etc/fstab`, so failed runs count too.
+5. In **System** > **Mounts**, the number before "defined" next to **SMB Mount** or **NFS Mount** has gone up. It counts entries in `/etc/fstab`. A failed **SMB Mount** run removes its entry again, but a failed **NFS Mount** run keeps it, so failed NFS runs count too.
 
 ## If the mount fails
 
-Deployrr shows "Failed to mount SMB share. Please check your settings and try again." (or "NFS" in place of "SMB"). The box adds that you must edit `/etc/fstab` by hand to remove or change the mounts Deployrr added.
+### SMB
 
-If you see "Failed to add SMB mount entry to /etc/fstab. Please check permissions and try again." instead, Deployrr could not write the file. Check that your user can use `sudo`, then run the option again.
+Deployrr shows "Failed to mount SMB share. Please check your settings and try again." The box adds "/etc/fstab and the credentials were put back as they were." There is nothing to clean up. Check the IP address, share name, user name and password, and that the NAS is on and allows your server to connect. Then run **SMB Mount** again.
 
-Deployrr keeps the entry in `/etc/fstab` even when the mount fails. Running the option again adds a second entry. Fix the entry first.
+If you see "Failed to add SMB mount entry to /etc/fstab. Please check permissions and try again." instead, Deployrr could not write the file and put it back as it was. Check that your user can use `sudo`, then run the option again.
+
+If an SMB mount that worked before stops mounting at boot, edit its line in `/etc/fstab` as in the NFS steps below.
+
+### NFS
+
+Deployrr shows "Failed to mount NFS share. Please check your settings and try again." The box adds that you must edit `/etc/fstab` by hand to remove or change the mounts Deployrr added. "Failed to add NFS mount entry to /etc/fstab. Please check permissions and try again." means Deployrr could not write the file. Check that your user can use `sudo`.
+
+Deployrr keeps the NFS entry in `/etc/fstab` even when the mount fails. Running the option again adds a second entry. Fix the entry first.
 
 :::caution
 Linux reads `/etc/fstab` at every boot. A broken line in it can stop your server from booting normally, and the lines Deployrr adds don't tell Linux to skip a share it can't reach. Copy the file before you edit it, change only the Deployrr lines, and test your change with `sudo mount -a` before you reboot. If your server already won't boot, see [Server won't boot after an /etc/fstab change](/storage/fstab-boot-recovery/).
@@ -234,7 +246,7 @@ Linux reads `/etc/fstab` at every boot. A broken line in it can stop your server
 
    No output means the file is fine. If you see an error, fix the line it names, or put your copy back with `sudo cp /etc/fstab.before-edit /etc/fstab`. Don't reboot until `sudo mount -a` runs without errors. For how a manual setup tests an fstab entry, see [UDMS part 07: Test fstab Configuration](https://www.simplehomelab.com/udms-07-mount-remote-shares-smb/#Test_fstab_Configuration) (manual setup, background only).
 
-Check the IP address, share name or export path, and (for SMB) the user name and password in `/etc/samba/credentials`. Also check that the NAS is on and allows your server to connect.
+Check the IP address, share name or export path. For an SMB line, the user name and password are in the file named after `credentials=` in that line. Also check that the NAS is on and allows your server to connect.
 
 ## Remove a mount
 
@@ -273,7 +285,7 @@ Check the IP address, share name or export path, and (for SMB) the user name and
 
 ### Clean up old copies
 
-Each time you get past the mount folder step of **SMB Mount** or **NFS Mount**, Deployrr saves a copy of `/etc/fstab` before it changes the file. So you may have several. They are small and harmless. To remove the ones you don't need, list them first:
+Each time **SMB Mount** or **NFS Mount** gets as far as changing `/etc/fstab`, even in a run that fails, Deployrr saves a copy of `/etc/fstab` before it changes the file. So you may have several. They are small and harmless. To remove the ones you don't need, list them first:
 
 ```bash
 ls -l /etc/fstab_*
@@ -289,14 +301,14 @@ sudo rm /etc/fstab_20261112_143005
 Type each full name. Never run `rm` on `/etc/fstab` itself, and never use a pattern such as `/etc/fstab*`. Without `/etc/fstab`, your server can't boot normally.
 :::
 
-If no SMB mount line is left in `/etc/fstab`, you can also delete the file that holds your NAS user name and password. Check first. The command prints `0` when no line uses it:
+You can also delete the file that held the removed share's NAS user name and password. Before you delete the mount line in step 3, note the file named after `credentials=` in it, such as `/etc/samba/credentials-192.168.5.112-media-1a2b3c4d`. Mounts added before v6.0.43 all use `/etc/samba/credentials`. Check that no other line still uses the file. Replace `CREDENTIALS_FILE` with its full name. The command prints `0` when no line uses it:
 
 ```bash
-grep -c "credentials=/etc/samba/credentials" /etc/fstab
+grep -c "credentials=CREDENTIALS_FILE," /etc/fstab
 ```
 
-Only if you saw `0`, delete the file. The next **SMB Mount** run creates it again.
+Only if you saw `0`, delete the file:
 
 ```bash
-sudo rm /etc/samba/credentials
+sudo rm CREDENTIALS_FILE
 ```
