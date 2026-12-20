@@ -77,7 +77,7 @@ In a Proxmox LXC container, after you choose **Yes** at the first prompt, Deploy
 3. Read the **SMB Mount Setup** box and choose **Yes**. It lists what you need, including "You need the share name".
 4. Wait while Deployrr checks for `cifs-utils` and installs it if it is missing. If you see "Failed to install required packages. Please check your internet connection and try again.", check that your server can reach the internet and start again.
 5. Fill in the form:
-   - **Server IP** is the IP address of your NAS, such as `192.168.5.112`.
+   - **Server IP** is the IP address of your NAS, such as `192.168.1.50`.
    - **Share Name** is the name of the share on the NAS, such as `media`.
    - **Username** is your NAS user name.
    - **Password** is your NAS password. It shows as asterisks while you type.
@@ -90,7 +90,7 @@ In a Proxmox LXC container, after you choose **Yes** at the first prompt, Deploy
     If the folder is already used by a line in `/etc/fstab`, or its path has a space in it, you see "is already in /etc/fstab or contains spaces. Choose another folder. Nothing was changed." Run **SMB Mount** again and pick another folder, such as `/media/nas2`.
 11. Wait for the **Success** box: "SMB share mounted successfully at" and your folder. Deployrr mounts only the new share. Your other mounts are not touched.
 
-Deployrr saves the user name and password in a file for this share only, `/etc/samba/credentials-SERVER-SHARE-` followed by 8 characters (digits and the letters a to f), such as `/etc/samba/credentials-192.168.5.112-media-1a2b3c4d`. Only root can read it. The file is written after you pick the folder, so cancelling before that changes nothing. Running **SMB Mount** again for the same server and share replaces the login for that share only.
+Deployrr saves the user name and password in a file for this share only, `/etc/samba/credentials-SERVER-SHARE-` followed by 8 characters (digits and the letters a to f), such as `/etc/samba/credentials-192.168.1.50-media-1a2b3c4d`. Only root can read it. The file is written after you pick the folder, so cancelling before that changes nothing. Running **SMB Mount** again for the same server and share replaces the login for that share only.
 
 :::note[Mounts added before v6.0.43]
 SMB mounts added with an older version keep using the shared file `/etc/samba/credentials`. Older versions also showed the password as you typed it, and each run overwrote that shared file, which changed the login of every earlier SMB mount.
@@ -103,7 +103,7 @@ SMB mounts added with an older version keep using the shared file `/etc/samba/cr
 3. Read the **NFS Mount Setup** box. Check that the UID it shows for your user matches the NAS user's UID, then choose **Yes**.
 4. Wait while Deployrr checks for the NFS client package (`nfs-common` on Debian or Ubuntu) and installs it if it is missing. If it fails, you see the same "Failed to install required packages" message as for SMB.
 5. Fill in the form:
-   - **Server IP** is the IP address of your NAS, such as `192.168.5.112`.
+   - **Server IP** is the IP address of your NAS, such as `192.168.1.50`.
    - **Export Path** is the path the NAS exports, such as `/volume1/media`.
 6. Select **OK**. If you cancel instead, you see "NFS mount setup was cancelled."
 7. Read "Select an empty directory as mount point for the NFS share" and select **OK**.
@@ -266,7 +266,7 @@ Check the IP address, share name or export path. For an SMB line, the user name 
    sudo cp /etc/fstab /etc/fstab.before-edit
    ```
 
-3. Open `/etc/fstab`, delete the `# SMB mount added by Deployrr` (or NFS) line and the mount line below it, and save. Leave every other line as it is.
+3. Open `/etc/fstab`. For an SMB mount, first note the file named after `credentials=` in the mount line. You need it to [clean up](#clean-up-old-copies) later. Then delete the `# SMB mount added by Deployrr` (or NFS) line and the mount line below it, and save. Leave every other line as it is.
 
    ```bash
    sudo nano /etc/fstab
@@ -301,7 +301,7 @@ sudo rm /etc/fstab_20261112_143005
 Type each full name. Never run `rm` on `/etc/fstab` itself, and never use a pattern such as `/etc/fstab*`. Without `/etc/fstab`, your server can't boot normally.
 :::
 
-You can also delete the file that held the removed share's NAS user name and password. Before you delete the mount line in step 3, note the file named after `credentials=` in it, such as `/etc/samba/credentials-192.168.5.112-media-1a2b3c4d`. Mounts added before v6.0.43 all use `/etc/samba/credentials`. Check that no other line still uses the file. Replace `CREDENTIALS_FILE` with its full name. The command prints `0` when no line uses it:
+You can also delete the file that held the removed share's NAS user name and password. Use the file you noted in step 3. If you didn't note it, look for `credentials=` in the mount line in your copy, `/etc/fstab.before-edit`. The name looks like `/etc/samba/credentials-192.168.1.50-media-1a2b3c4d`. Mounts added before v6.0.43 all use `/etc/samba/credentials`. Check that no other line still uses the file. Replace `CREDENTIALS_FILE` with its full name. The command prints `0` when no line uses it:
 
 ```bash
 grep -c "credentials=CREDENTIALS_FILE," /etc/fstab

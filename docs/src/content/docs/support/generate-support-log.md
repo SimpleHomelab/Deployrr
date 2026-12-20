@@ -18,7 +18,7 @@ videos:
     start: 904
     title: "Deployrr 5 walkthrough: Generate a sanitized log in Settings"
     note: "Shows Deployrr v5. Menus and steps differ in v6."
-last_reviewed: 2026-12-19
+last_reviewed: 2026-12-20
 status: current
 old_paths: []
 sources: []
@@ -30,7 +30,7 @@ When you ask for help, people need to see your logs. This page shows you how to 
 
 ## Before you start
 
-- Finish **Prerequisites** first. Otherwise you see "No deployrr_constants file found. Complete required information in main menu". Domain 1 is optional: without it (Local mode), the screen shows "No domain set: skipping domain replacement" and replaces the rest.
+- Finish **Prerequisites** first, so the log has your full setup. On a new install where Deployrr has no saved settings yet (for example, you haven't started **Prerequisites**), you see "No deployrr_constants file found. Complete required information in main menu". Domain 1 is optional: without it (Local mode), the screen shows "No domain set: skipping domain replacement" and replaces the rest.
 - Your server has internet access. Deployrr looks up your public IP online. If the first lookup service gives no IP, you see "Trying alternate method" and it tries a second one.
 - You have run Deployrr at least once, so there are logs to collect.
 

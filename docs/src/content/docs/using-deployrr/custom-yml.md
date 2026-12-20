@@ -198,6 +198,8 @@ If you set up the Docker folder again in **Prerequisites**, Deployrr asks what t
 - **Recreate** deletes the folder contents and starts fresh. If you set a backups folder in **Prerequisites**, Deployrr copies the folder there first. Without one, a **No Backup Copy** box asks whether to delete anyway. The default is No.
 - **Exit** makes no changes.
 
+Since Deployrr v6.0.43, if your backups folder is inside the Docker folder (or is the same folder), Reuse and Recreate stop with "Nothing was changed." Set a backups folder outside the Docker folder in **Prerequisites** > **Backups Folder**, move your backups there, then run **Environment** again.
+
 Back up your Docker folder before you choose Reuse or Recreate.
 :::
 

@@ -12,7 +12,7 @@ related:
   - reverse-proxy/check-traefik-logs
   - support/discord
 further_reading: []
-last_reviewed: 2026-12-19
+last_reviewed: 2026-12-20
 status: current
 old_paths: ["/deployrr/change-hostname", "/using-deployrr/change-hostname"]
 sources:
@@ -52,7 +52,7 @@ There are two ways to fix it. With a Pro license, use the **Change Hostname** to
 4. Read the **Change Hostname** box. It shows the hostname in your Deployrr environment, the hostname of the Docker host, and `WARNING: All running containers will be stopped!`
 5. Select **Yes**. If you select **No**, nothing changes.
 6. Wait while the tool stops your containers and renames your files. It ends with `Hostname changed to` and your new name. If you set up **Delay Media Apps**, the tool also moves its script and points it at the new names (since v6.0.43). You don't need to set it up again. The tool does not change the log path of an Rclone mount: see [If you use an Rclone mount](#if-you-use-an-rclone-mount).
-7. Exit Deployrr and start it again, so it picks up the new name.
+7. Exit Deployrr. If you use an Rclone mount, do the [Rclone mount steps](#if-you-use-an-rclone-mount) now, before your apps start. Then start Deployrr again, so it picks up the new name.
 8. Start your apps again: select **Tools** > **Stack Manager** > **Up**. Deployrr shows `Docker stack is up` when done.
 
 If your license is not Pro, step 3 shows a **Requirements Not Met** box with `License - Pro required. Current:` and your license. Use method 2 instead. If you have Pro and still see this, run **Prerequisites** > **Verify** and try again.
@@ -99,7 +99,8 @@ In these steps, `OLD` is the old hostname and `NEW` is the new one. All paths ar
    mv appdata/traefik3/rules/OLD appdata/traefik3/rules/NEW
    ```
 
-8. Start Deployrr. Then start your apps with **Tools** > **Stack Manager** > **Up**. Stack Manager needs a Basic, Plus or Pro license.
+8. If you use an Rclone mount, do the [Rclone mount steps](#if-you-use-an-rclone-mount) now, before your apps start.
+9. Start Deployrr. Then start your apps with **Tools** > **Stack Manager** > **Up**. Stack Manager needs a Basic, Plus or Pro license.
 
 :::note
 If you set up **Delay Media Apps** (**System** > **Mounts** > **Rclone** > **Delay Media Apps**), there is also a `scripts/OLD` folder. Its script still points at the old names. First do the [Rclone mount steps](#if-you-use-an-rclone-mount) below. Then start Deployrr and run **Delay Media Apps** again. It needs a Basic, Plus or Pro license and an active Rclone mount. After that you can delete the `scripts/OLD` folder.
@@ -107,7 +108,15 @@ If you set up **Delay Media Apps** (**System** > **Mounts** > **Rclone** > **Del
 
 ## If you use an Rclone mount
 
-An Rclone mount set up with **System** > **Mounts** > **Rclone** > **Automount** writes its log to `logs/OLD/` in your Docker folder. Neither method updates that path, and after the rename the folder is gone. The mount keeps running until it restarts, but it fails to start at the next reboot, and your media apps can't see your files. Update the path by hand after either method.
+An Rclone mount set up with **System** > **Mounts** > **Rclone** > **Automount** writes its log to `logs/OLD/` in your Docker folder. Neither method updates that path, and after the rename the folder is gone. The mount keeps running until it restarts, but it fails to start at the next reboot, and your media apps can't see your files. Update the path by hand after either method, while your apps are still stopped. Media apps that run while the mount restarts can keep pointing at the old, empty mount.
+
+If you already started your apps, stop them first:
+
+```bash
+sudo docker stop $(sudo docker ps -q)
+```
+
+After step 6 below, start them again with **Tools** > **Stack Manager** > **Up**.
 
 1. Find the name of the mount service:
 

@@ -134,10 +134,10 @@ If you leave the box empty or unchanged, nothing changes. A version can't contai
 
 ### When Deployrr ships newer default versions
 
-Updating Deployrr doesn't change the versions your apps use. Deployrr saves every pin in your `.env` file when you set it up, and your setup keeps those pins, even for an app you install for the first time later. Only new Deployrr setups get the new default versions by themselves. Deleting an app with **Tools** > **Stack Manager** > **Delete** and installing it again also gives it the new default for most apps, including Traefik, Authelia and the Deployrr Dashboard. One exception: a TinyAuth pin set to `v4` is moved to `v5` for you.
+Updating Deployrr doesn't change the versions your apps use. Deployrr saves every pin in your `.env` file when you set it up, and your setup keeps those pins, even for an app you install for the first time later. Only new Deployrr setups get the new default versions by themselves. One exception: if your `.env` has the TinyAuth pin set to `v4`, Deployrr moves it to `v5` for you.
 
 :::caution
-Delete is not a safe way to get a newer version. Both kinds of delete remove the app's container, its compose file and its settings in `.env`. A **Full** delete also removes its `appdata` folder and secrets. See [Stack Manager Delete](/using-deployrr/stack-manager/#delete). To move to a newer version, change the pin as below.
+Don't delete and reinstall an app to get a newer version. A reinstall after **Tools** > **Stack Manager** > **Delete** does pick up the new default for most apps, but both kinds of delete remove the app's container, its compose file and its settings in `.env`. A **Full** delete also removes its `appdata` folder, its secrets and its Docker volumes. See [Stack Manager Delete](/using-deployrr/stack-manager/#delete). To move to a newer version, change the pin as below.
 :::
 
 To move an app to a newer recommended version:
