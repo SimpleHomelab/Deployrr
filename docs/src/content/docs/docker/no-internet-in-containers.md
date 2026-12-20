@@ -153,7 +153,7 @@ These are general Linux commands, not Deployrr features.
 Deployrr's own Debian 12 message tells you to reboot. Restarting the service is often enough, but a reboot is the safe choice.
 :::
 
-If you prefer your original settings, you can restore the backup instead. It only exists if you ran **Packages** on Debian.
+If you prefer your original settings, you can restore the backup instead. It only exists if you ran **Packages** on Debian. If you ran **Packages** more than once on a version older than v6.0.43, check the file first, as the note under [Run the step again](#run-the-step-again) explains.
 
 ```bash
 sudo cp /etc/systemd/resolved.conf.bak /etc/systemd/resolved.conf
