@@ -75,7 +75,7 @@ The setup stops before the Traefik step in these cases. Fix the cause, then run 
 - **"Could not add --disable-ssl to /etc/default/shellinabox"**: Deployrr couldn't find the options line to turn off ShellInABox's own HTTPS. Without it, Traefik can't talk to ShellInABox. To fix it by hand:
   1. Copy the file first: `sudo cp /etc/default/shellinabox /etc/default/shellinabox.bak`.
   2. Open `/etc/default/shellinabox` with `sudo`.
-  3. If it has a `SHELLINABOX_ARGS` or `OPTS` line, add `--disable-ssl` inside its quotes. If it has neither, add one: newer packages, such as the one on Ubuntu 26.04, read `OPTS="--disable-ssl"`, older ones read `SHELLINABOX_ARGS="--disable-ssl"`. If you are not sure which one you have, add both lines.
+  3. If it has a `SHELLINABOX_ARGS` or `OPTS` line, add `--disable-ssl` inside its quotes. If the line has no quotes, put quotes around its options, with `--disable-ssl` first. If it has neither line, add one: newer packages, such as the one on Ubuntu 26.04, read `OPTS="--disable-ssl"`, older ones read `SHELLINABOX_ARGS="--disable-ssl"`. If you are not sure which one you have, add both lines.
   4. Save the file.
 - **"ShellInABox service failed to start"**: you also see the command `sudo journalctl -u shellinabox -f`. Run it on the server to read the log.
 
