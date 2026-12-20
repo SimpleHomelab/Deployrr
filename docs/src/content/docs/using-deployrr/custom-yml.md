@@ -25,7 +25,7 @@ further_reading:
     url: "https://www.simplehomelab.com/udms-14-docker-media-server/#Start_the_Docker_Compose_File"
   - title: "UDMS part 13: Updating Services with Docker Compose (manual setup)"
     url: "https://www.simplehomelab.com/udms-13-docker-and-docker-compose-commands/#Updating_Services"
-last_reviewed: 2026-11-12
+last_reviewed: 2026-12-20
 status: current
 old_paths: ["/docker/custom.yml-usage"]
 sources: []
@@ -194,8 +194,8 @@ To let your service talk to other apps, see [Connect your apps to each other](/u
 :::caution
 If you set up the Docker folder again in **Prerequisites**, Deployrr asks what to do with the existing folder:
 
-- **Reuse** keeps `appdata`, `.env`, `secrets` and `custom.yml`. Everything else is deleted, including the main compose file. Deployrr writes a fresh main file, so the `custom.yml` line is turned off again and your apps are no longer listed. Turn the `custom.yml` line back on (steps 2 to 5) and reinstall your apps. Reuse needs a backups folder set in **Prerequisites**.
-- **Recreate** deletes the folder contents and starts fresh. If you set a backups folder in **Prerequisites**, Deployrr copies the folder there first. Without one, nothing is kept.
+- **Reuse** keeps `appdata`, `.env`, `secrets` and `custom.yml`. Everything else is deleted, including the main compose file. Deployrr writes a fresh main file, so the `custom.yml` line is turned off again and your apps are no longer listed. Turn the `custom.yml` line back on (steps 2 to 5) and reinstall your apps.
+- **Recreate** deletes the folder contents and starts fresh. If you set a backups folder in **Prerequisites**, Deployrr copies the folder there first. Without one, a **No Backup Copy** box asks whether to delete anyway. The default is No.
 - **Exit** makes no changes.
 
 Back up your Docker folder before you choose Reuse or Recreate.
