@@ -216,7 +216,7 @@ These steps delete files and stop your apps. Back up your Docker folder first. S
 Run the [install command](/getting-started/updating-deployrr/#run-the-installer-again) again. Deployrr starts fresh, and you redo the [Prerequisites](/getting-started/prerequisites/).
 
 :::caution
-**Prerequisites** > **Environment** offers **Reuse** for an old Docker folder, but Reuse keeps only `appdata`, `.env` and `secrets`. It removes everything else, including your app compose files, Traefik rules and the alias file, and writes a fresh `custom.yml`. Back up the Docker folder and copy `custom.yml` first. Keep the Backups Folder outside the Docker folder: Reuse and Recreate delete a Backups Folder inside it, with your backups. Read the Reuse and Recreate table on [Prerequisites](/getting-started/prerequisites/) and [Before you edit or delete anything](/using-deployrr/docker-folder-layout/#before-you-edit-or-delete-anything) before you pick one.
+**Prerequisites** > **Environment** offers **Reuse** for an old Docker folder, but Reuse keeps only `appdata` (with the Traefik rules), `.env`, `secrets` and `custom.yml`. It removes everything else, including your app compose files and the alias file. Back up the Docker folder first. Keep the Backups Folder outside the Docker folder: with a Backups Folder inside it, Reuse and Recreate stop and change nothing. Read the Reuse and Recreate table on [Prerequisites](/getting-started/prerequisites/) and [Before you edit or delete anything](/using-deployrr/docker-folder-layout/#before-you-edit-or-delete-anything) before you pick one.
 :::
 
 ## Check it worked

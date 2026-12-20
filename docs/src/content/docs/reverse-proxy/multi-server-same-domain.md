@@ -180,7 +180,7 @@ Older versions wrote the passthrough rule in an older Traefik format. That rule 
 4. Check the files. Replace `DOCKER_FOLDER` with your Docker folder. This command should print nothing:
 
    ```bash
-   sudo grep -L 'HostSNI(' DOCKER_FOLDER/appdata/traefik3/rules/$(hostname)/domain-*.yml
+   sudo grep -L 'HostSNI(' DOCKER_FOLDER/appdata/traefik3/rules/*/domain-*.yml
    ```
 
    Any file it lists still has the old rule. Run step 2 again for that domain.

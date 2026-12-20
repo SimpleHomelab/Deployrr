@@ -34,7 +34,7 @@ videos:
     start: 2898
     title: "Traefik 3 guide: switching from staging to production and emptying acme.json"
     note: "Manual Docker Compose setup. Deployrr does these steps for you; use it to understand what happens."
-last_reviewed: 2026-12-19
+last_reviewed: 2026-12-20
 status: current
 old_paths: []
 sources: []
@@ -136,7 +136,7 @@ Use this table before you change a file by hand. To start from an action instead
 | `.env` | Yes. Use **Tools** > **.env Editor** (Pro) or edit it by hand. | Adds and changes values when you install apps or use **System** > **Folders**. | **Recreate** |
 | `docker-compose-HOSTNAME.yml` | Rarely. Leave the lines that say `DO-NOT-DELETE` alone. | Adds one line for each app you install. | **Recreate** |
 | `compose/HOSTNAME/APP.yml` | Yes, but a **Reinstall** replaces it with the default file and your edits are lost. | Writes it when you install or reinstall the app. | **Recreate** |
-| `compose/HOSTNAME/custom.yml` | Yes. This is the place for your own changes. | Creates it when you run **Prerequisites** > **Environment**. Running Environment again replaces it with a fresh file. | `dcup SERVICE_NAME` or `dcrec SERVICE_NAME` |
+| `compose/HOSTNAME/custom.yml` | Yes. This is the place for your own changes. | Creates it when you run **Prerequisites** > **Environment**. Running Environment again with **Reuse** keeps it. **Recreate** deletes it. | `dcup SERVICE_NAME` or `dcrec SERVICE_NAME` |
 | `appdata/APP/` | Yes, for the app's own settings. | On a **Reinstall**, keeps your data but writes again every config file Deployrr ships for that app. | **Recreate**, or the app's own reload |
 | `appdata/traefik3/rules/HOSTNAME/app-APP.yml` | Yes. | Writes it when you install an app behind Traefik. Keeps an existing one on a reinstall. **Traefikify** asks before it overwrites one. | Nothing. Traefik loads the change by itself. |
 | Other files in `appdata/traefik3/rules/HOSTNAME/` | Yes, but keep a copy. | Writes the base files when you run Traefik **Preparation**. See [Traefik rules base files](#traefik-rules-files). | Nothing. Traefik loads the change by itself. |
@@ -170,7 +170,7 @@ If the app can't reach its database after the reinstall, ask for help on [Discor
 
 ### Your own containers
 
-`custom.yml` is off at first. Its line in the main compose file starts with `#`. Turn it on and add your services as shown in [Add your own containers with custom.yml](/using-deployrr/custom-yml/). The file's first line says Auto-Traefik will not change it. Running **Prerequisites** > **Environment** again replaces it with a fresh file, so copy it somewhere safe first.
+`custom.yml` is off at first. Its line in the main compose file starts with `#`. Turn it on and add your services as shown in [Add your own containers with custom.yml](/using-deployrr/custom-yml/). The file's first line says Auto-Traefik will not change it. Running **Prerequisites** > **Environment** again with **Recreate** deletes it, so copy it somewhere safe first. **Reuse** keeps it.
 
 ### Traefik rules files
 
@@ -213,12 +213,12 @@ sudo cp YOUR_DOCKER_FOLDER/compose/HOSTNAME/custom.yml ~/custom.yml.bak
 Keep the copy outside the rules folder, so Traefik does not read it.
 
 :::caution
-Do not run **Prerequisites** > **Environment** again on a server with apps. First set a Backups Folder and make your own backup. Keep the Backups Folder outside the Docker folder: with a Backups Folder such as `docker/backups`, Recreate and Reuse delete it, together with your backups and, for Reuse, your app data.
+Do not run **Prerequisites** > **Environment** again on a server with apps. First make your own backup and set a Backups Folder outside the Docker folder. If the Backups Folder is inside the Docker folder, such as `docker/backups`, Recreate and Reuse stop with "Your Backups Folder (...) is inside the Docker folder" and change nothing. Move it out, then run Environment again.
 
 Deployrr first warns "It appears that Docker Environment is already setup..." and asks if you want to proceed. If the Docker folder already has files, the **Create Docker Root Folder** box then asks you to pick one of three options.
 
-- **Recreate** ("Delete existing and create new folder") copies the whole Docker folder to `docker_backup_DATE` in your Backups Folder, then deletes everything in it except hidden files such as `.env`. If no Backups Folder is set, nothing is copied before the delete. The copy is a plain folder, not a `.tar.gz` backup, so **Tools** > **Backups** > **Restore** can't use it. Copy files back from it by hand.
-- **Reuse** keeps `appdata` (including the Traefik rules), `.env` and `secrets`. It deletes everything else: `docker-compose-HOSTNAME.yml`, every `compose/HOSTNAME/APP.yml`, `logs` and `scripts`. Your installed apps drop out of the stack until you reinstall them. It writes a fresh `custom.yml`, so copy yours somewhere safe first. Reuse needs a Backups Folder. Without one you see "Cannot preserve data - BACKUP_FOLDER not set".
+- **Recreate** ("Delete existing and create new folder") copies the whole Docker folder to `docker_backup_DATE` in your Backups Folder, then deletes everything in it except hidden files such as `.env`. If that copy fails, nothing is deleted. If no Backups Folder is set, a **No Backup Copy** box asks if you want to delete anyway. It defaults to **No**. The copy is a plain folder, not a `.tar.gz` backup, so **Tools** > **Backups** > **Restore** can't use it. Copy files back from it by hand.
+- **Reuse** ("Keep appdata, .env, secrets, and custom.yml") keeps `appdata` (including the Traefik rules), `.env`, `secrets` and `compose/HOSTNAME/custom.yml` where they are. It deletes everything else: `docker-compose-HOSTNAME.yml`, every other `compose/HOSTNAME/APP.yml`, `logs` and `scripts`. Your installed apps drop out of the stack until you reinstall them. Deployrr confirms your file with "Custom compose file kept: compose/HOSTNAME/custom.yml".
 
 Choose **Exit** to make no changes. See [Prerequisites, step by step](/getting-started/prerequisites/).
 :::

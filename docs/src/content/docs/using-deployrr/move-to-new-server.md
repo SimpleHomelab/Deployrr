@@ -17,7 +17,7 @@ videos:
     start: 4701
     title: "Deployrr 5 walkthrough: moving your setup with a Migration Package"
     note: "Shows Deployrr v5. Menus and steps differ in v6."
-last_reviewed: 2026-12-19
+last_reviewed: 2026-12-20
 status: current
 old_paths: []
 sources: []
@@ -63,19 +63,19 @@ For a short spoken overview of these steps, watch [Deployrr 5 walkthrough: movin
 
    If no file was written you see "Backup not successful." and the path.
 
-8. Before you copy the package, check that it is complete. A package cut short, for example by a full disk, can't be restored. Run this on the old server, with the path from step 7:
+8. Answer "Do you want to restart your Docker stack? Press Y/y to resume or any other key for no:".
+
+   :::tip
+   If you are moving for good, press any key other than `Y`. Deployrr says "Leaving the Docker stack stopped." This stops two servers from running the same apps and fighting over the same domain.
+   :::
+
+9. Before you copy the package, check that it is complete. A package cut short, for example by a full disk, can't be restored. Run this on the old server, with the path from step 7. Use a second terminal, or exit Deployrr first.
 
    ```bash
    tar -tzf FILE > /dev/null && echo "Package OK"
    ```
 
    You should see `Package OK`. If you see `unexpected end of file` or another error instead, free up space and create the package again.
-
-9. Answer "Do you want to restart your Docker stack? Press Y/y to resume or any other key for no:".
-
-:::tip
-If you are moving for good, press any key other than `Y`. Deployrr says "Leaving the Docker stack stopped." This stops two servers from running the same apps and fighting over the same domain.
-:::
 
 ### Copy the package to the new server
 
@@ -125,7 +125,7 @@ On the new server, run the same `tar -tzf` check on the copied file before you r
 These steps are the short version. For a backup step, the full output and what the tool leaves alone, see [Change the server IP](/host/change-server-ip/).
 
 1. Go to **Tools** > **Change Server IP** ("Adapt Deployrr to a new server IP"). This needs Pro and finished Prerequisites.
-2. At "Enter the previous (current) Docker Host IP:", check the IP of the old server. It is filled in with the IP Deployrr has saved.
+2. At "Enter the previous (current) Docker Host IP:", check the IP of the old server. It is filled in with the IP Deployrr has saved. Change it to the old IP if it differs.
 3. At "Enter the new Docker Host IP (LAN IP or WAN IP for VPS):", type the IP of the new server. If it is the same as the old one, Deployrr says "Nothing to change."
 4. Read the **Update Service IP** box. It says Deployrr will update the IP for your services in the Deployrr Dashboard and in all Traefik file providers.
 5. Confirm.
