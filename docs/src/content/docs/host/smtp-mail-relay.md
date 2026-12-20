@@ -23,7 +23,7 @@ videos:
     start: 1671
     title: "Authelia 2FA guide: one-time code in notifications.txt"
     note: Manual Docker Compose setup. Deployrr does these steps for you; use it to understand what happens.
-last_reviewed: 2026-11-14
+last_reviewed: 2026-12-19
 status: current
 old_paths: []
 sources: []
@@ -52,7 +52,7 @@ To see where Authelia puts those emails, watch [Deployrr 5 walkthrough: Authelia
 - You have an account with an SMTP provider, such as Gmail or Brevo. The Deployrr info box mentions that Brevo's free plan allows up to 300 emails per day.
 - You have your provider's SMTP host, port, username and password or key. Check your provider's SMTP settings page for them.
 
-Use your provider's STARTTLS port, which is usually 587. Mail Relay always uses STARTTLS. Port 465 does not work with this setup.
+Use your provider's STARTTLS port, which is usually 587. Port 465 also works. With 465, Mail Relay uses TLS from the start. With any other port, it uses STARTTLS. Before v6.0.43, port 465 did not work.
 
 | Provider | Host | Port | Username and password |
 | --- | --- | --- | --- |
@@ -83,28 +83,29 @@ Deployrr stores the password in your Docker folder as `secrets/smtp_server_passw
 ### Set up Mail Relay
 
 1. In the **System** menu, select **Mail Relay** (**Setup Mail Relay (ssmtp)**).
-2. If you see "SMTP details must be configured first", finish the SMTP steps above first.
-3. Read the box that explains Mail Relay. Select **Yes** to continue.
+2. If you see "Mail Relay needs a domain name.", set **Domain 1** in Prerequisites and run Mail Relay again. The box says "Nothing was changed."
+3. If you see "SMTP details must be configured first", finish the SMTP steps above first.
+4. Read the box that explains Mail Relay. Select **Yes** to continue.
 
 Deployrr installs the mail packages. If you already have files in `/etc/ssmtp`, Deployrr moves that folder to a name like `/etc/ssmtp.bak.20261112143005` (the date and time). You see "Existing /etc/ssmtp backed up to" and the new name. Deployrr then creates a fresh `/etc/ssmtp`.
 
-:::caution
-Set **Domain 1** in Prerequisites before you start. Without it, Mail Relay stops with "DOMAINNAME_1 is not set" and "Please configure your domain name in Prerequisites before setting up Mail Relay." By then your old `/etc/ssmtp` is already moved to the `.bak` folder. Set the domain, then run Mail Relay again. Copy anything you need back from the `.bak` folder.
+:::note
+Before v6.0.43, Mail Relay checked the domain only after this step. It stopped with "DOMAINNAME_1 is not set" after your old `/etc/ssmtp` was already moved. If that happened to you, copy anything you need back from the `.bak` folder.
 :::
 
 On Arch, Deployrr installs ssmtp from the AUR with `yay` or `paru`. If you have neither, you see "No AUR helper found. Please install ssmtp manually from AUR." and then "Failed to install ssmtp package". Install an AUR helper, or ssmtp by hand, and run the step again.
 
-4. In the box that asks for the FROM address, check the address. It is pre-filled as `USERNAME@YOUR_DOMAIN`. You can use something like `webmaster@YOUR_DOMAIN` instead.
+5. In the box that asks for the FROM address, check the address. It is pre-filled as `USERNAME@YOUR_DOMAIN`. You can use something like `webmaster@YOUR_DOMAIN` instead.
 
    This is the address that shows as the sender when your Linux user or root sends mail. It is not your SMTP username. The SMTP username is only used to log in. If you cancel or leave it empty, Deployrr uses the pre-filled address.
 
    Many providers only accept a From address they have verified. In Brevo, use a verified sender or domain. Gmail replaces the From address with your Gmail address unless you added the address under **Send mail as** in Gmail.
 
-5. Read the "Mail Relay configuration complete" screen. It shows the configuration folder `/etc/ssmtp/`, a **Root email** line with `root@YOUR_DOMAIN` and a **User email** line with your From address. `root@YOUR_DOMAIN` is where mail for root and other system accounts goes (see [Mail for root](#mail-for-root)). Mail that root sends uses the From address from step 4.
-6. When you see "Let's send a test email to make sure everything works", press any key.
-7. In the **Test Email** box, enter the address that should get the test email. It needs an `@`, or you see "Invalid email address format." If you cancel or leave it empty, the test is skipped.
+6. Read the "Mail Relay configuration complete" screen. It shows the configuration folder `/etc/ssmtp/`, a **Root email** line with `root@YOUR_DOMAIN` and a **User email** line with your From address. `root@YOUR_DOMAIN` is where mail for root and other system accounts goes (see [Mail for root](#mail-for-root)). Mail that root sends uses the From address from step 5.
+7. When you see "Let's send a test email to make sure everything works", press any key.
+8. In the **Test Email** box, enter the address that should get the test email. It needs an `@`, or you see "Invalid email address format." If you cancel or leave it empty, the test is skipped.
 
-The test email has the subject `Deployrr Test Email from HOSTNAME`. The test summary lists your SMTP username on its **From:** line. The From address from step 4 is used for mail that your user and root send.
+The test email has the subject `Deployrr Test Email from HOSTNAME`. The test summary lists your SMTP username on its **From:** line. The From address from step 5 is used for mail that your user and root send.
 
 ## Check it worked
 
@@ -112,10 +113,10 @@ The test email has the subject `Deployrr Test Email from HOSTNAME`. The test sum
 2. Open your inbox and find the test email. Check your spam folder too.
 
 :::note
-The **System** menu shows Mail Relay as ` - DONE` once ssmtp is installed and its settings file exists. It also shows after a skipped or failed test. To confirm that email works, check that the test email arrived.
+The **System** menu shows Mail Relay as ` - DONE` only after a successful test. When you run Mail Relay again and select **Yes**, the label goes away until the new test passes. A sent message can still land in spam or be dropped later, so check that the test email arrived. Before v6.0.43, the label also showed after a failed test.
 :::
 
-If the test fails, you see "Test email failed - check SMTP settings and logs" and "Mail Relay configuration was NOT marked as complete." If the test fails or you skip it, you see "Mail Relay setup incomplete - test email required for completion" and "Re-run Mail Relay setup and complete a successful test to finish." See [If the test fails](#if-the-test-fails).
+If the test fails, you see "Test email failed - check SMTP settings and logs", a **Reason:** line with the last lines of the error (when the mail tool printed one), and "Mail Relay configuration was NOT marked as complete." If the test fails or you skip it, you see "Mail Relay setup incomplete - test email required for completion" and "Re-run Mail Relay setup and complete a successful test to finish." See [If the test fails](#if-the-test-fails).
 
 ## Send email yourself
 
@@ -207,7 +208,7 @@ mta = sendmail
 action = %(action_mw)s
 ```
 
-Replace `you@example.com` with your own address. Replace `YOUR_FROM_ADDRESS` with the From address from Mail Relay step 4. Many providers reject unverified senders. The default `destemail` is `root@localhost`, which ssmtp cannot deliver, so set it.
+Replace `you@example.com` with your own address. Replace `YOUR_FROM_ADDRESS` with the From address from Mail Relay step 5. Many providers reject unverified senders. The default `destemail` is `root@localhost`, which ssmtp cannot deliver, so set it.
 
 `action_mw` bans and mails you a whois report. The report needs the `whois` command on the server, so install it too (the package is `whois` on Debian and Ubuntu). Without it, the mail may come with an empty report. Use `action_mwl` to add log lines. Depending on your fail2ban version, it may also mail you when a jail starts and stops. Restart it to apply the change:
 
@@ -219,13 +220,14 @@ See each tool's man page for more options.
 
 ## If the test fails
 
-1. Check the host and port. Use the STARTTLS port, usually `587`. Port 465 does not work.
-2. Check the username. Some providers use a login that is not your email address.
-3. Check the password. Gmail needs an app password. Brevo needs an SMTP key.
-4. Check the From address. Your provider may need to verify it first.
-5. Check your provider's sending limits. A free plan can stop sending when you reach the daily limit.
-6. Check your spam folder.
-7. Send a message by hand and read the error it prints:
+1. Read the **Reason:** line under the error, if there is one. It shows the last lines of the error from the mail sender. The same text is in the Deployrr log.
+2. Check the host and port. Use `587` (STARTTLS) or `465` (TLS from the start), as your provider lists them.
+3. Check the username. Some providers use a login that is not your email address.
+4. Check the password. Gmail needs an app password. Brevo needs an SMTP key.
+5. Check the From address. Your provider may need to verify it first.
+6. Check your provider's sending limits. A free plan can stop sending when you reach the daily limit.
+7. Check your spam folder.
+8. Send a message by hand and read the error it prints:
 
    ```bash
    echo test | mail -s test you@example.com
@@ -233,7 +235,7 @@ See each tool's man page for more options.
 
    Replace `you@example.com` with your own address.
 
-8. Fix the details in **System** > **SMTP**, then run **System** > **Mail Relay** again and complete the test.
+9. Fix the details in **System** > **SMTP**, then run **System** > **Mail Relay** again and complete the test.
 
 ## Change your SMTP details later
 

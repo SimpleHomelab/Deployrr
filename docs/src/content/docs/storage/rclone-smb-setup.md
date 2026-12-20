@@ -31,7 +31,7 @@ videos:
     start: 734
     title: "Rclone SMB mount: the script that starts media apps after the mount"
     note: "Manual Docker Compose setup. Deployrr does these steps for you; use it to understand what happens."
-last_reviewed: 2026-11-14
+last_reviewed: 2026-12-19
 status: current
 old_paths: ["/host/rclone-smb-setup"]
 sources: []
@@ -79,15 +79,11 @@ If you see "Failed to install fuse3" or "Failed to install Rclone", check that y
    - **Remote Name** is a short name you choose, such as `nas`. You will see it again in the service name and the log name.
    - **Server IP** is the IP address of your NAS, such as `192.168.1.254`.
    - **Username** is your NAS user name.
-   - **Password** is your NAS password.
+   - **Password** is your NAS password. The field shows `*` for each character you type.
 4. Select **OK**.
 5. Wait for "Remote connection successful" and then "Rclone SMB remote configured successfully".
 
 Fill in all four fields. If one is empty, Deployrr shows "Incomplete information. Please re-run this step and provide all required details."
-
-:::caution
-Type your NAS password only in this form. The field does not hide what you type, so check that nobody can see your screen.
-:::
 
 The form does not ask for a share name. (The separate **SMB Mount** option does. See [Mount an SMB or NFS share without Rclone](/storage/smb-nfs-mounts/).) You pick the folder you need in part 4.
 
@@ -95,17 +91,17 @@ If the connection test fails, you see one of these messages:
 
 | Message | What to do |
 | --- | --- |
-| Incorrect username/password | Check the user name and password, then see the note below the table. |
-| Cannot reach remote host - check IP address | Check the NAS IP address and that the NAS is on, then see the note below the table. |
-| Remote already defined in config | A remote with this name and IP address already exists. If its earlier test worked, go on to part 3. If the test failed, see the note below the table. |
+| Incorrect username/password | Check the user name and password, then run **SMB Remote** again. |
+| Cannot reach remote host - check IP address | Check the NAS IP address and that the NAS is on, then run **SMB Remote** again. |
+| Connection test failed: followed by a line from Rclone | Read that line for the reason, fix it, then run **SMB Remote** again. |
 
-Deployrr saves the remote before it tests the connection, and keeps it when the test fails. If you run **SMB Remote** again with the same name and IP, you get "Remote already defined in config" and nothing changes. To try again, either use a different **Remote Name**, or remove the failed remote first. It is a block that starts with `[NAME]` in `rclone.conf`, in the `appdata/rclone` folder inside your Docker folder:
+After a failed test you also see "The remote was not saved. Run this again with the corrected details." Deployrr takes the new remote back out of `rclone.conf`, so you can run **SMB Remote** again with the same **Remote Name**. The form is filled in with the name, IP address and user name from your last attempt. Type the password again.
 
-```bash
-sudo nano DOCKER_FOLDER/appdata/rclone/rclone.conf
-```
+If you see "Remote already defined in config", a remote with this **Remote Name** already exists in `rclone.conf`, and nothing was changed. If it is the remote you set up earlier, go on to part 3. To replace it with new details, see [Use a new NAS address, user name or password](#use-a-new-nas-address-user-name-or-password).
 
-Delete the lines from `[NAME]` down to the next `[` line (or the end of the file), save, and run **SMB Remote** again.
+:::note
+Before v6.0.43, Deployrr kept the remote when the test failed, so running **SMB Remote** again stopped with "Remote already defined in config". If you set up a remote with an older version and its test failed, remove it as in [Use a new NAS address, user name or password](#use-a-new-nas-address-user-name-or-password) (steps 1 and 2), then run **SMB Remote** again.
+:::
 
 The **SMB Remote** line in the menu now reads "1 remote(s) defined".
 
@@ -313,7 +309,13 @@ Keep the same **Remote Name**. The automount service finds the remote by its nam
    sudo cp DOCKER_FOLDER/appdata/rclone/rclone.conf DOCKER_FOLDER/appdata/rclone/rclone.conf.bak
    ```
 
-2. Delete the `[NAME]` block from `rclone.conf`, as described in [part 2](#2-add-the-smb-remote). Do this even if only the IP address changes. Otherwise **SMB Remote** adds a second block with the same name.
+2. Delete the remote from `rclone.conf`. Do this even if only the IP address changes. Otherwise **SMB Remote** stops with "Remote already defined in config". Open the file:
+
+   ```bash
+   sudo nano DOCKER_FOLDER/appdata/rclone/rclone.conf
+   ```
+
+   Delete the lines from `[NAME]` down to the next `[` line (or the end of the file), and save.
 3. Run **SMB Remote** with the same **Remote Name** and the new details. Type the password again. Wait for "Remote connection successful".
 4. Stop your media apps, restart the mount so it reads the new details, then start your apps:
 
@@ -327,9 +329,9 @@ Keep the same **Remote Name**. The automount service finds the remote by its nam
 
 5. Do steps 1 and 2 of [Check it worked](#check-it-worked) before you reboot.
 
-If the connection test fails, fix the details and repeat steps 2 and 3. To go back to the old details, copy `rclone.conf.bak` back over `rclone.conf` and run the commands in step 4 again.
+If the connection test fails, Deployrr leaves `rclone.conf` as it was after step 2. Fix the details and repeat step 3. To go back to the old details, copy `rclone.conf.bak` back over `rclone.conf` and run the commands in step 4 again.
 
 ## Other options in the Rclone menu
 
 - **Refresh Cache** ("Clear/refresh Rclone Cache") makes Rclone read the files on your NAS again. Use it when new files do not show up. It needs the share to be mounted. Deployrr asks "Clear cache for remote: NAME?" first. It ends with "Cache refresh operation completed". If you see "No active mount found for NAME" before that, the refresh did nothing because the mount is not running.
-- **Uninstall** ("Remove everything (Rclone and Startup Scripts, etc.)") warns that it will uninstall Rclone, unmount all remotes and remove startup scripts. **Uninstall** is selected first, so pressing Enter starts it. Use Tab to move to **Cancel** if you don't mean it. It removes Rclone, fuse3, the `rclone-NAME` service and the delayed media start, then shows "Rclone uninstalled successfully". It keeps `rclone.conf` and your mount folder.
+- **Uninstall** ("Remove everything (Rclone and Startup Scripts, etc.)") warns that it will uninstall Rclone, unmount all remotes and remove startup scripts. **Uninstall** is selected first, so pressing Enter starts it. Use Tab to move to **Cancel** if you don't mean it. It unmounts your Rclone mount folder and removes Rclone, fuse3, the `rclone-NAME` service and the delayed media start, then shows "Rclone uninstalled successfully". It keeps `rclone.conf` and your mount folder.

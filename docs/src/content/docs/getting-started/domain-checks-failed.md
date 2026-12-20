@@ -18,6 +18,7 @@ symptoms:
   - "Could not complete port 80 check. API may be unavailable."
   - "Domain resolution failed (empty IP returned)"
   - "IP mismatch: WAN IP is ... but domain resolves to ..."
+  - "... is proxied by Cloudflare (orange cloud): it resolves to Cloudflare's ..., not this server"
   - "Subdomain resolution failed (empty IP returned)"
   - "IP mismatch: WAN IP is ... but subdomain resolves to ..."
   - "Cloudflare proxy is probably enabled/orange-clouded for the A record (IPv6 detected)"
@@ -30,7 +31,7 @@ related:
   - reverse-proxy/simple-vs-advanced-mode
   - networking/ufw-firewall-vps
   - getting-started/setup-mode
-last_reviewed: 2026-11-11
+last_reviewed: 2026-12-20
 status: current
 old_paths: ["/networking/domain-checks-failed"]
 sources: []
@@ -79,6 +80,13 @@ Calls to the domain should reach this server. Possible issues:
 --->3. If you just gray-clouded the DNS records, try changing your router's DNS to 1.1.1.1.
 ```
 
+If the record is orange-clouded, the first line names Cloudflare instead:
+
+```txt
+YOUR_DOMAIN is proxied by Cloudflare (orange cloud): it resolves to Cloudflare's 104.21.0.1, not this server
+Fix: in Cloudflare DNS, set the A record for YOUR_DOMAIN to DNS only (gray cloud), wait a minute, then run Domain Checks again.
+```
+
 The IP addresses above are examples. Yours will differ.
 
 When a check passes, you see a green line. Examples:
@@ -118,9 +126,9 @@ If you see **Requirements Not Met** instead of the checks, finish **Disclaimers*
 | 1 | Port 80 reaches your server from the internet | `Port 80 is not reachable from the internet` | [Ports 80 and 443](#fix-ports-80-and-443) |
 | 2 | Port 443 reaches your server from the internet | `Port 443 is not reachable from the internet` | [Ports 80 and 443](#fix-ports-80-and-443) |
 | 3 | Your domain has a DNS record | `Domain resolution failed (empty IP returned)` | [A record](#fix-the-a-record-checks-3-and-4) |
-| 4 | Your domain points to this server's public IP | `IP mismatch: WAN IP is ... but domain resolves to ...` | [A record](#fix-the-a-record-checks-3-and-4) and [orange cloud](#fix-orange-cloud-records) |
+| 4 | Your domain points to this server's public IP | `IP mismatch: WAN IP is ... but domain resolves to ...`, or `YOUR_DOMAIN is proxied by Cloudflare (orange cloud)` | [A record](#fix-the-a-record-checks-3-and-4) and [orange cloud](#fix-orange-cloud-records) |
 | 5 | A made-up subdomain of your domain has a DNS record | `Subdomain resolution failed (empty IP returned)` | [Wildcard record](#fix-the-wildcard-record-checks-5-and-6) |
-| 6 | That subdomain points to this server's public IP | `IP mismatch: WAN IP is ... but subdomain resolves to ...` | [Wildcard record](#fix-the-wildcard-record-checks-5-and-6) and [orange cloud](#fix-orange-cloud-records) |
+| 6 | That subdomain points to this server's public IP | `IP mismatch: WAN IP is ... but subdomain resolves to ...`, or `RANDOM.YOUR_DOMAIN is proxied by Cloudflare (orange cloud)` | [Wildcard record](#fix-the-wildcard-record-checks-5-and-6) and [orange cloud](#fix-orange-cloud-records) |
 | 7 | The A record is not proxied (gray cloud) | `Cloudflare proxy is probably enabled/orange-clouded for the A record (IPv6 detected)` | [Orange cloud](#fix-orange-cloud-records) |
 | 8 | The wildcard CNAME is not proxied (gray cloud) | `Cloudflare proxy is probably enabled/orange-clouded for the CNAME record (IPv6 detected)` | [Orange cloud](#fix-orange-cloud-records) |
 
@@ -176,6 +184,20 @@ or the same for port 443. Your port forward works, but another program already u
 1. Stop the other program that uses the port, then rerun **Domain Checks**.
 2. If you know what you are doing, use the [EXPERT mode override](#override-a-check-with-expert-mode).
 
+To see which program it is, run:
+
+```bash
+sudo ss -tlnp | grep -E ':(80|81|443|444)\b'
+```
+
+If it shows `nc`, the program is a test listener left over from an earlier **Domain Checks** run. Versions before v6.0.43 could leave these running on ports 80, 81, 443 and 444 when the `psmisc` package wasn't installed, which also stops Traefik or Nginx Proxy Manager from starting on those ports. Restart the server, or remove them with:
+
+```bash
+sudo pkill -x -f 'nc -l (80|81|443|444)'
+```
+
+Since v6.0.43, Domain Checks stops its test listeners when it finishes.
+
 ### "Could not complete port 80 check"
 
 You see:
@@ -199,7 +221,7 @@ or the same for port 443. Deployrr got an answer it does not recognise.
 2. Add the A record from [DNS records Deployrr expects](#dns-records-deployrr-expects).
 3. If you just added it, wait a few minutes and rerun.
 
-**Check 4** fails with `IP mismatch: WAN IP is ... but domain resolves to ...`. The domain points at a different IP than your public IP. The terminal lists three causes:
+**Check 4** fails with `IP mismatch: WAN IP is ... but domain resolves to ...`. The domain points at a different IP than your public IP. If the IP belongs to Cloudflare, you see `YOUR_DOMAIN is proxied by Cloudflare (orange cloud)` instead: go straight to [Fix orange cloud records](#fix-orange-cloud-records). Either way, the terminal lists three causes:
 
 1. **DNS A record points to wrong IP.** Edit the A record so its content is the `WAN IP` shown in the message.
 2. **Cloudflare DNS record is orange-clouded (proxied).** Turn the cloud gray. See [Fix orange cloud records](#fix-orange-cloud-records).
@@ -209,13 +231,13 @@ If the IP after `resolves to` is your server's LAN IP, the server uses a local D
 
 ## Fix the wildcard record (checks 5 and 6)
 
-**Check 5** fails with `Subdomain resolution failed (empty IP returned)`. The terminal adds `Possible cause: Missing wildcard (*) DNS CNAME record or propagation pending.` Deployrr tries a random name, such as `abcdefgh.YOUR_DOMAIN`. It only works if the wildcard record exists.
+**Check 5** fails with `Subdomain resolution failed (empty IP returned)`. The terminal adds `Possible cause: Missing wildcard (*) DNS CNAME record or propagation pending.` Deployrr tries a short random name, such as `qk.YOUR_DOMAIN` (or `testsubdomain.YOUR_DOMAIN`). It only works if the wildcard record exists.
 
 1. Add a CNAME record named `*` that points to `YOUR_DOMAIN` (or `@`). See [DNS records Deployrr expects](#dns-records-deployrr-expects).
 2. Set it to DNS only (gray cloud).
 3. Wait a few minutes and rerun.
 
-**Check 6** fails with `IP mismatch: WAN IP is ... but subdomain resolves to ...`. The terminal lists two causes:
+**Check 6** fails with `IP mismatch: WAN IP is ... but subdomain resolves to ...`, or with `RANDOM.YOUR_DOMAIN is proxied by Cloudflare (orange cloud)` when the wildcard record is orange-clouded. `RANDOM` is the made-up name from check 5. The terminal lists two causes:
 
 1. **Cloudflare wildcard CNAME is orange-clouded (proxied).** Turn the cloud gray.
 2. **You just gray-clouded the records.** See [DNS cache and waiting](#dns-cache-and-waiting).
@@ -226,9 +248,23 @@ If check 6 still fails, check that the A record has the right IP first. The wild
 
 An orange cloud means Cloudflare sits between the internet and your server. Deployrr needs your real IP, so both records must be gray.
 
-Look for the `IP mismatch` message first. An orange-clouded record usually makes check 4 (A record) or check 6 (wildcard CNAME) fail with the `IP mismatch: WAN IP is ... but ... resolves to ...` error, and the run stops there. The IP after `resolves to` is not yours.
+An orange-clouded record makes check 4 (A record) or check 6 (wildcard CNAME) fail, and the run stops there. Since v6.0.43, the message says so directly, followed by a `Fix:` line and the usual list of causes. For the A record (check 4):
 
-You only see these two messages if you override check 4 or 6 in EXPERT mode:
+```txt
+YOUR_DOMAIN is proxied by Cloudflare (orange cloud): it resolves to Cloudflare's ..., not this server
+Fix: in Cloudflare DNS, set the A record for YOUR_DOMAIN to DNS only (gray cloud), wait a minute, then run Domain Checks again.
+```
+
+For the wildcard record (check 6):
+
+```txt
+RANDOM.YOUR_DOMAIN is proxied by Cloudflare (orange cloud): it resolves to Cloudflare's ..., not this server
+Fix: in Cloudflare DNS, set the wildcard CNAME (*) to DNS only (gray cloud), wait a minute, then run Domain Checks again.
+```
+
+Older versions show the general `IP mismatch: WAN IP is ... but ... resolves to ...` error instead. The IP after `resolves to` is then a Cloudflare address, not yours.
+
+Checks 7 and 8 have their own messages. They only fail when the name resolves to an IPv6 address, and you only reach them after overriding check 4 or 6 in EXPERT mode. A green line there does not prove the record is gray:
 
 ```txt
 Cloudflare proxy is probably enabled/orange-clouded for the A record (IPv6 detected)
@@ -276,6 +312,8 @@ If you press `Y`, `DONE` is cleared. A failed rerun then leaves it at `NOT DONE`
 
 :::caution
 Do not rerun **Domain Checks** once it shows `DONE` and Traefik is running. Press any key other than `Y` to go back. If you must rerun, use the EXPERT override below.
+
+A rerun can also stop whatever listens on ports 80, 81, 443 and 444, even when you override. If you rerun, restart Traefik afterwards with `sudo docker restart traefik` (or your Nginx Proxy Manager container), then check that your apps open.
 :::
 
 ## Override a check with EXPERT mode
@@ -284,14 +322,24 @@ If you know a failed check is wrong, you can override it. Turn on [EXPERT mode](
 
 1. In Deployrr, open **Settings**.
 2. Select **Mode**. Its description reads `Toggle Deployrr Mode - NORMAL`.
-3. Read the box. It says `Deployrr Mode: Expert mode ENABLED` and `USE AT YOUR OWN RISK`.
+3. Read the box titled **Deployrr Mode**. It says `Expert mode ENABLED.` and `USE AT YOUR OWN RISK`.
 4. Run **Prerequisites** > **Domain Checks** again.
 5. When a check fails, you see `Expert mode enabled. Do you want to override (Y/y)?:`.
 6. Type `Y`. You see a line such as `Port 80 check overridden.`. The run continues.
 
-If you answer anything else, you see `Override skipped. Re-run checks when ready.` and the run stops. This stop line shows on the port and IP checks. Not every check prints it.
+If you answer anything else, you see `Override skipped. Re-run checks when ready.` and the run stops. This stop line only shows on the port 80 and 443 checks (not reachable, or already listening). The other checks stop without it.
 
-Every check offers the override in EXPERT mode, not only the port checks. An overridden check counts as passed, so you can see `Domain Checks Passed: 8 / 8` even though a check failed.
+Every check offers the override in EXPERT mode, not only the port checks. An overridden check lets **Domain Checks** reach `DONE`, but the summary counts it apart from the passes. For example:
+
+```txt
+Domain Checks Passed: 7 / 8
+Domain Checks Overridden (EXPERT mode): 1 / 8
+Domain checks done: 7 passed, 1 overridden in EXPERT mode
+```
+
+The last line is a yellow warning instead of the green `All domain checks passed successfully`. If you overrode check 3 or 5, the checks after it can still print green lines for a name that never resolved, so treat those as unchecked.
+
+Before v6.0.43, an overridden check counted as passed, so the summary could show `Domain Checks Passed: 8 / 8` and `All domain checks passed successfully` even though a check failed.
 
 :::caution
 Overriding hides real problems. Your apps may still not open from the internet. When you are done, select **Settings** > **Mode** again to switch back to NORMAL.

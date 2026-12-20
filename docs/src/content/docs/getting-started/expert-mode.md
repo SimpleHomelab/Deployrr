@@ -17,7 +17,7 @@ related:
   - docker/no-internet-in-containers
   - getting-started/prerequisites
   - networking/opnsense-conflict
-last_reviewed: 2026-11-11
+last_reviewed: 2026-12-20
 status: current
 old_paths: ["/using-deployrr/expert-mode"]
 sources: []
@@ -40,7 +40,7 @@ Deployrr has two modes, **NORMAL** and **EXPERT**. NORMAL is the default. In NOR
 
 EXPERT mode does not skip anything by itself. When a check fails, Deployrr asks if you want to override that one check. You decide each time. If you answer no, the step stops, just as it does in NORMAL mode.
 
-In NORMAL mode, many failures end with this line:
+Many failures end with this line (the Traefik DNS error prints it in both modes):
 
 ```txt
 If you know what you are doing, you may override this error by turning on EXPERT mode in Settings menu.
@@ -120,13 +120,23 @@ In **Prerequisites** > **Domain Checks**, each failed check can be overridden on
 | Port 80 | `Port 80 is not reachable from the internet`, `Port 80 is reachable but something is already listening on it`, or `Could not complete port 80 check. API may be unavailable.` |
 | Port 443 | The same three messages for port 443. |
 | Domain has no DNS record | `Domain resolution failed (empty IP returned)` |
-| Domain points to a different IP | `IP mismatch: WAN IP is ... but domain resolves to ...` |
+| Domain points to a different IP | `IP mismatch: WAN IP is ... but domain resolves to ...`, or `... is proxied by Cloudflare (orange cloud): it resolves to Cloudflare's ..., not this server` |
 | Wildcard subdomain has no DNS record | `Subdomain resolution failed (empty IP returned)` |
-| Wildcard subdomain points to a different IP | `IP mismatch: WAN IP is ... but subdomain resolves to ...` |
+| Wildcard subdomain points to a different IP | `IP mismatch: WAN IP is ... but subdomain resolves to ...`, or the same orange cloud message for the subdomain |
 | Orange cloud on the A record | `Cloudflare proxy is probably enabled/orange-clouded for the A record (IPv6 detected)` |
 | Orange cloud on the CNAME record | `Cloudflare proxy is probably enabled/orange-clouded for the CNAME record (IPv6 detected)` |
 
-An overridden check counts as passed. So you can see `Domain Checks Passed: 8 / 8` even though a check failed. If you answer no to a question, **Domain Checks** stays `NOT DONE`.
+An overridden check lets **Domain Checks** reach `DONE`, but the summary counts it apart from the passes. For example, with one override:
+
+```txt
+Domain Checks Passed: 7 / 8
+Domain Checks Overridden (EXPERT mode): 1 / 8
+Domain checks done: 7 passed, 1 overridden in EXPERT mode
+```
+
+The last line is a yellow warning instead of the green `All domain checks passed successfully`. If you answer no to a question, **Domain Checks** stays `NOT DONE`.
+
+Before v6.0.43, an overridden check counted as passed, so the summary could show `Domain Checks Passed: 8 / 8` even though a check failed.
 
 For what each check means and how to fix the cause, see [Domain Checks failed](/getting-started/domain-checks-failed/).
 
@@ -138,9 +148,9 @@ Cases where an override makes sense:
 - You turned the orange cloud on purpose.
 
 :::caution
-Do not rerun **Domain Checks** after Traefik is running. The rerun fails at port 80 with `Port 80 is reachable but something is already listening on it`, because Traefik is using the port. [Domain Checks failed](/getting-started/domain-checks-failed/#rerunning-domain-checks-after-traefik-is-running) tells you to press any key other than `Y` when it asks to redo the checks. EXPERT mode is the only way past that failure. Only use it if you really need to rerun them.
+Do not rerun **Domain Checks** after Traefik is running. The rerun can fail at port 80 with `Port 80 is reachable but something is already listening on it`, because Traefik is using the port. [Domain Checks failed](/getting-started/domain-checks-failed/#rerunning-domain-checks-after-traefik-is-running) tells you to press any key other than `Y` when it asks to redo the checks. EXPERT mode is the only way past that failure. Only use it if you really need to rerun them.
 
-A rerun can also stop whatever listens on ports 80 and 443, even when you override. If you rerun, restart Traefik afterwards with `sudo docker restart traefik` (or your Nginx Proxy Manager container), then check that your apps open.
+A rerun can also stop whatever listens on ports 80, 81, 443 and 444, even when you override. If you rerun, restart Traefik afterwards with `sudo docker restart traefik` (or your Nginx Proxy Manager container), then check that your apps open.
 :::
 
 ### Traefik Staging and Production: DNS error in the log
@@ -154,7 +164,7 @@ Check the DNS servers on your router. Confirm if the Docker host has internet ac
 
 In EXPERT mode, it then asks `Expert mode enabled. Do you want to override (Y/y)?:`. If you type `Y`, it prints `Overridden.` and carries on.
 
-The override does not fix DNS. Deployrr checks the log about every 20 seconds, so while the same line is in the log, the question can come back again and again. Fix DNS instead. See [Traefik can't get a Let's Encrypt certificate](/reverse-proxy/certificate-errors/) and [Traefik staging fails with unable to obtain ACME certificate on OPNsense](/networking/opnsense-conflict/).
+Deployrr asks this once per run. The override does not fix DNS, so Traefik may still get no certificate, and after 15 minutes Staging or Production stops with `No certificate after 15 minutes`. Fix DNS instead. See [Traefik can't get a Let's Encrypt certificate](/reverse-proxy/certificate-errors/) and [Traefik staging fails with unable to obtain ACME certificate on OPNsense](/networking/opnsense-conflict/).
 
 ## Checks EXPERT mode does not change
 
@@ -171,7 +181,8 @@ An override hides a failing check. It does not fix it. Later steps then hit the 
 
 - **Internet check overridden, no internet.** Packages are missing, so later steps fail.
 - **Port or DNS check overridden, but the port or record is wrong.** Traefik cannot get certificates. Your apps do not open from the internet.
-- **Domain Checks shows 8 / 8 after an override.** The result looks fine, but a check still failed.
+- **Domain Checks shows `DONE` after an override.** The step looks finished, but a check still failed. The summary line `Domain Checks Overridden (EXPERT mode)` tells you how many.
+- **Check 3 or 5 overridden.** The two checks that depend on it print green lines for a name that never resolved (one reads `resolves to OVERRIDDEN, matching WAN IP`), and the summary still counts only one override. Treat all three as unchecked. See [Domain Checks failed](/getting-started/domain-checks-failed/#override-a-check-with-expert-mode).
 
 Follow this order:
 

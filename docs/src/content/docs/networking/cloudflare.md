@@ -109,7 +109,7 @@ To see why proxied records fail the checks, watch [Deployrr 5 walkthrough: Domai
 
 Deployrr is set up for gray cloud:
 
-- **Domain Checks** compares your public IP with what your domain resolves to. An orange record fails the checks with `IP mismatch`. See [Fix orange cloud records](/getting-started/domain-checks-failed/#fix-orange-cloud-records).
+- **Domain Checks** compares your public IP with what your domain resolves to. An orange record fails the checks with `... is proxied by Cloudflare (orange cloud)` (`IP mismatch` before v6.0.43). See [Fix orange cloud records](/getting-started/domain-checks-failed/#fix-orange-cloud-records).
 - DDNS Updater keeps the A record gray. Deployrr writes `"proxied": false` into its settings. An install made before Deployrr v6.0.43 may still have `"proxied": true`, which turns the record orange. Change it to `false`. See [Set the record to gray cloud](/apps/ddns-updater/#set-the-record-to-gray-cloud).
 - Simple and Advanced mode do not depend on the cloud color. The mode decides which router ports you forward and whether an app is Internal, External or Both. See [Simple vs Advanced Traefik mode](/reverse-proxy/simple-vs-advanced-mode/). Internal apps open from home through your server's LAN IP, which comes from your router or from a [local DNS rewrite](/networking/local-dns-rewrites/).
 
