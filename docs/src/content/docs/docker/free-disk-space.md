@@ -27,7 +27,7 @@ videos:
     start: 2132
     title: "Traefik 3 guide: Traefik log settings and access log growth"
     note: "Manual Docker Compose setup. Deployrr does these steps for you; use it to understand what happens."
-last_reviewed: 2026-12-19
+last_reviewed: 2026-12-20
 status: current
 old_paths: []
 sources: []
@@ -287,7 +287,7 @@ If an app has been stopped for more than 7 days, Docker GC can remove its contai
 
 #### On Docker 29 and newer, it removes nothing
 
-The Docker GC image Deployrr uses ships an old Docker client (version 1.12.0, API version 1.24). Docker 29 and newer refuse that old version (they accept 1.44 and up on 29.0 to 29.2, 1.40 and up from 29.3), so on those hosts the job starts on schedule, fails to reach Docker and removes nothing. Its log still ends with "Docker GC has completed."
+The Docker GC image Deployrr uses ships an old Docker client that speaks API version 1.24. Docker 29 and newer refuse that old version (they accept 1.44 and up on 29.0 to 29.2, 1.40 and up from 29.3), so on those hosts the job starts on schedule, fails to reach Docker and removes nothing. The run can still look finished in the log, so check the version as below.
 
 Check your Docker version and what the container can reach:
 
@@ -299,7 +299,7 @@ sudo docker exec docker-gc docker version
 If the first command prints 29 or higher, and the second shows `API version: 1.24` with no `Server` section, Docker GC can't clean up on this server. Until a newer image ships:
 
 - Clean up by hand with [Clean up with the Docker menu](#clean-up-with-the-docker-menu) or a [cleanup alias](#pick-a-cleanup-alias), for example once a month.
-- Or lower the oldest API version Docker accepts to 1.24, as in [Fix A on the Lazydocker page](/docker/lazydocker/#fix-a-lower-the-minimum-api-version-in-docker). It restarts Docker and your apps, and lets every old client talk to Docker again. It should let Docker GC reach Docker, so it can start removing things at its next run. Read the caution about volumes above first. That page also shows how to undo it.
+- Or lower the oldest API version Docker accepts to 1.24, as in [Fix A on the Lazydocker page](/docker/lazydocker/#fix-a-lower-the-minimum-api-version-in-docker). It restarts Docker and your apps, and lets every old client talk to Docker again. This is not tested with Docker GC. If it works, Docker GC starts removing things at its next midnight run, including all unused volumes. Before you try it, set `CLEAN_UP_VOLUMES=0` (see [Change what it removes](#change-what-it-removes)) or make a [backup](/using-deployrr/backups/). The Lazydocker page also shows how to undo the change.
 
 The settings below still apply once Docker GC can reach Docker.
 
@@ -349,7 +349,7 @@ After the next scheduled time, read its log:
 sudo docker logs docker-gc
 ```
 
-A run starts with "Docker GC starting." and ends with "Docker GC has completed." If you see neither, the schedule didn't match. Check the `CRON` line with `sudo docker exec docker-gc crontab -l`. If the run shows "Cannot connect to the Docker daemon", see [On Docker 29 and newer, it removes nothing](#on-docker-29-and-newer-it-removes-nothing).
+Each run adds lines to this log. If you see nothing after the scheduled time, the schedule didn't match. Check the `CRON` line with `sudo docker exec docker-gc crontab -l`. If the run shows "Error response from daemon: client version 1.24 is too old. Minimum supported API version is ...", see [On Docker 29 and newer, it removes nothing](#on-docker-29-and-newer-it-removes-nothing).
 
 #### Change what it removes
 

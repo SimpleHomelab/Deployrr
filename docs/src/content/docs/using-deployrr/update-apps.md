@@ -19,7 +19,7 @@ videos:
   - id: Nuo83uzTWco
     start: 548
     title: "Deployrr 6 intro: local images, backup locations and version pinning"
-last_reviewed: 2026-12-19
+last_reviewed: 2026-12-20
 status: current
 old_paths: []
 sources: []
@@ -81,10 +81,11 @@ If the new image can't be pulled, for example at the Docker Hub pull limit, you 
 
 **Update Stack** only pulls images for apps that Deployrr installed. Services you added in `custom.yml` start again on the image they already have. To update them, see [Update your custom.yml services](/using-deployrr/custom-yml/#update-your-services-to-a-newer-image).
 
-If some images can't be pulled, you see "Some images could not be pulled. Pulling one at a time to find which..." Deployrr still recreates the stack, then ends with a warning instead of the success line:
+If a pull or a local build fails, Deployrr ends with a warning instead of the success line:
 
-- "Stack recreated, but these images could not be pulled and kept their old version: ..." The listed apps run on their old image.
-- "These local builds failed to rebuild (see the messages above): ..." (or "...failed to rebuild and were left as they are..." in Custom mode). The listed apps keep their old build.
+- **A pull failed** (Full or Standard): you first see "Some images could not be pulled. Pulling one at a time to find which..." Deployrr still recreates the stack, then shows "Stack recreated, but these images could not be pulled and kept their old version: ...". The listed apps run on their old image.
+- **A local build failed in Full mode:** "These local builds failed to rebuild (see the messages above): ...". The listed apps keep their old build.
+- **A local build failed in Custom mode:** "These local builds failed to rebuild and were left as they are (see the messages above): ...". Custom mode pulls nothing. Deployrr doesn't recreate the listed apps, so they keep running on their old build.
 
 Read Docker's messages above the warning to find the cause. For pull limits and other pull errors, see [Docker image pulls fail](/docker/rate-limit/). Once fixed, run **Update Stack** again.
 
@@ -134,6 +135,10 @@ If you leave the box empty or unchanged, nothing changes. A version can't contai
 ### When Deployrr ships newer default versions
 
 Updating Deployrr doesn't change the versions your apps use. Deployrr saves every pin in your `.env` file when you set it up, and your setup keeps those pins, even for an app you install for the first time later. Only new Deployrr setups get the new default versions by themselves. Deleting an app with **Tools** > **Stack Manager** > **Delete** and installing it again also gives it the new default for most apps, including Traefik, Authelia and the Deployrr Dashboard. One exception: a TinyAuth pin set to `v4` is moved to `v5` for you.
+
+:::caution
+Delete is not a safe way to get a newer version. Both kinds of delete remove the app's container, its compose file and its settings in `.env`. A **Full** delete also removes its `appdata` folder and secrets. See [Stack Manager Delete](/using-deployrr/stack-manager/#delete). To move to a newer version, change the pin as below.
+:::
 
 To move an app to a newer recommended version:
 
