@@ -137,7 +137,7 @@ Then follow the section for your app. Stop only the app, not its database, unles
    grep IMMICHDB_POSTGRESQL_PASSWORD /home/USERNAME/docker-v5/.env
    ```
 
-4. Put that value into `IMMICH_POSTGRESQL_PASSWORD` in the v6 `.env`. Use **Tools** > **.env Editor** or edit the file by hand. See [Edit .env values and secrets](/using-deployrr/edit-env-and-secrets/). The old database keeps the password it was created with, so v6 must use the same one.
+4. Put that value into `IMMICH_POSTGRESQL_PASSWORD` in the v6 `.env`. Copy only the value, without any quotes around it. Use **Tools** > **.env Editor**, which saves it in single quotes, or edit the file by hand. See [Edit .env values and secrets](/using-deployrr/edit-env-and-secrets/). The old database keeps the password it was created with, so v6 must use the same one.
 5. Open **System** > **Folders** and set **Immich Folder** to your v5 upload folder. It is the `IMMICH_FOLDER` value in `docker-v5/.env`.
 6. Recreate the database, then Immich, and watch the logs:
 

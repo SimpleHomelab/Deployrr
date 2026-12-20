@@ -31,7 +31,7 @@ videos:
     start: 4527
     title: "Deployrr 5 walkthrough: Stack Manager and Recreate"
     note: Shows Deployrr v5. Menus and steps differ in v6.
-last_reviewed: 2026-11-14
+last_reviewed: 2026-12-20
 status: current
 old_paths: []
 sources: []
@@ -96,10 +96,13 @@ What to know about the editor:
 
 - Values show in plain text, including passwords and keys. Make sure nobody is watching your screen.
 - Comment lines and empty lines are not listed.
+- The list and the edit box show each value without its outer quotes.
 - If you leave the box empty or cancel, nothing changes. You can't set a value to empty here.
-- If you don't change the value, nothing is written.
-- A value with a space is saved in double quotes, like `NAME="a b"`. Other values are saved without quotes, like `NAME=value`, even if they had quotes before.
-- If the new value has a `$`, a quote, a backslash, `;`, `&` or `#`, don't use the .env Editor. Edit the file by hand and put the value in single quotes, as shown in [Edit by hand without Pro](#edit-by-hand-without-pro). Deployrr reads `.env` each time it starts, and Docker Compose reads it too. Without quotes, these characters can change the value or break the line.
+- Values are saved in single quotes, like `NAME='value'`. A `$`, `;`, `&`, `#`, backtick or backslash is kept exactly as you typed it.
+- A value can't contain a single quote (`'`). If you type one, you see a **Value Not Saved** box that says "A value can't contain a single quote (')" and names the variable. Nothing changes. Pick a value without one.
+- If you don't change the value, nothing is written, unless the value isn't in single quotes yet. Then **OK** saves it again in single quotes.
+- The variable you save moves to the end of `.env`. That is expected and doesn't change how apps read it.
+- Before v6.0.43, the editor saved values without single quotes. If you saved a value with `$`, `;`, `&`, `#`, a backtick or a backslash in an older version, open it here and select **OK** to save it again in single quotes. Then recreate the app.
 - The editor does not restart any app. Your change has no effect until you recreate the app.
 
 ## Edit a secret with the Secrets Editor

@@ -31,7 +31,7 @@ videos:
     start: 3101
     title: "Traefik 3 guide: why CrowdSec helps against bad visitors"
     note: "Manual Docker Compose setup. Deployrr does these steps for you; use it to understand what happens."
-last_reviewed: 2026-11-13
+last_reviewed: 2026-12-20
 status: current
 old_paths: []
 sources: []
@@ -59,7 +59,7 @@ CrowdSec is not fully tested with [Nginx Proxy Manager](/reverse-proxy/nginx-pro
 
 ## Steps
 
-Open **Security** from the main menu. The CrowdSec items sit under their own heading. Once installed, **CrowdSec** and **Traefik Bouncer** show `RUNNING` or `STOPPED` after their name. **Firewall Bouncer** shows `RUNNING` while its service runs, and nothing when it is stopped. The main menu also shows a status next to **Security**, such as `CrowdSec Active` or `1 Auth + 2 CrowdSec`.
+Open **Security** from the main menu. The CrowdSec items sit under their own heading. Once installed, **CrowdSec**, **Firewall Bouncer** and **Traefik Bouncer** show `RUNNING` or `STOPPED` after their name. Before Deployrr v6.0.43, a stopped **Firewall Bouncer** showed nothing. The main menu also shows a status next to **Security**, such as `CrowdSec Active` or `1 Auth + 2 CrowdSec`.
 
 ### Install CrowdSec
 
@@ -71,7 +71,7 @@ Open **Security** from the main menu. The CrowdSec items sit under their own hea
 4. Select **Yes, Proceed**.
 5. At "Enter the enroll context key", paste your key. Leave it empty to skip the console.
 6. If CrowdSec is already installed, Deployrr asks: "CrowdSec appears to be already installed. Do you want to reinstall/reconfigure it? WARNING: This will reset your CrowdSec configuration." Say no unless you want to start over. If you say yes while CrowdSec runs, the terminal may also ask whether to "force reset the status and continue with installation of CrowdSec". Answer `y`.
-7. In the **Port Configuration** box, accept the suggested port. The default is 8080. Deployrr suggests the first free port from there. On a reinstall, the port CrowdSec uses now counts as taken, so CrowdSec moves to a new port. See [After you reinstall CrowdSec](#after-you-reinstall-crowdsec).
+7. In the **Port Configuration** box, accept the suggested port. The default is 8080. Deployrr suggests the first free port from there. On a reinstall while CrowdSec runs, there is no port box: Deployrr says "Keeping the current port PORT (the bouncers use it)". On a reinstall while CrowdSec is stopped, the box may suggest the next free port instead of the old one. See [After you reinstall CrowdSec](#after-you-reinstall-crowdsec).
 8. Wait. The install pulls the image and can take a few minutes. It also installs `rsyslog`.
 9. If you gave a console key, Deployrr says "Enrollment requires manual approval on CrowdSec Console". Open `https://app.crowdsec.net`, approve the enrollment, and press any key. It continues by itself after 120 seconds.
 10. Wait for "All done with CrowdSec setup!".
@@ -85,7 +85,7 @@ During the install, Deployrr prints which logs CrowdSec will watch. It adds each
 - `/var/log/mail.log`
 - The Traefik logs, from `logs/HOSTNAME/traefik/` in your Docker folder. This happens when `traefik.log` or `access.log` exists there.
 
-If the Traefik logs are missing, Deployrr says "No Traefik logs found at ..." and "Skipping Traefik log acquisition". Install Traefik, then run **CrowdSec** again. Running it again means answering **Yes** to the reinstall question in step 6. That resets your CrowdSec configuration, and the enrollment key prompt appears again. If you already installed a bouncer, run it again afterwards, as in [After you reinstall CrowdSec](#after-you-reinstall-crowdsec).
+If the Traefik logs are missing, Deployrr says "No Traefik logs found at ..." and "Skipping Traefik log acquisition". Install Traefik, then run **CrowdSec** again. Running it again means answering **Yes** to the reinstall question in step 6. That resets your CrowdSec configuration, and the enrollment key prompt appears again. If you already installed a bouncer, check it afterwards, as in [After you reinstall CrowdSec](#after-you-reinstall-crowdsec).
 
 CrowdSec also never bans these addresses:
 
@@ -131,7 +131,7 @@ The Traefik Bouncer makes Traefik check every visitor against CrowdSec before it
 5. If the bouncer is already installed, Deployrr asks whether to reinstall it and warns that this will regenerate the API key. Reinstalling deletes the old key and creates a new one.
 6. At **Add to Chain Files?**, choose **Yes** unless you edit your chains by hand. Deployrr then adds `middlewares-crowdsec-bouncer` as the first middleware of every `chain-*.yml` file in your Traefik rules folder. That includes `chain-no-auth`, `chain-basic-auth`, and the Authelia, Authentik, Google OAuth and TinyAuth chains if you installed them.
 
-   Chain files created or replaced later don't get it. See [A chain file lost the bouncer](#a-chain-file-lost-the-bouncer).
+   Deployrr remembers this choice. Since v6.0.43, chain files that a login app install or a **Preparation** rerun writes later keep the bouncer. In older versions they lost it. See [A chain file lost the bouncer](#a-chain-file-lost-the-bouncer).
 
    If you choose **No**, the bouncer is not applied until you add it. Deployrr says: "manually add middlewares-crowdsec-bouncer as the first middleware in your chain files."
 7. Wait while Deployrr restarts CrowdSec and Traefik. It says "Traefik container restarted and running". If Traefik is slow, it says "Traefik may not have fully started". In that case, [read the Traefik logs](/reverse-proxy/check-traefik-logs/).
@@ -246,16 +246,21 @@ On Arch Linux, Deployrr installs the bouncer package from the AUR with `yay` or 
 
 ### After you reinstall CrowdSec
 
-Running **Security** > **CrowdSec** again and answering yes to the reinstall question affects both bouncers:
+Since Deployrr v6.0.43, running **Security** > **CrowdSec** again and answering yes to the reinstall question works like this:
 
-- **The port changes.** The port CrowdSec used counts as taken, so Deployrr suggests the next free one. If you type the old port, it says the port is already in use and takes the suggestion. The Firewall Bouncer still points to the old port and can no longer reach CrowdSec.
-- **The CrowdSec compose file is replaced.** The new one no longer has the `traefik_proxy` network that the Traefik Bouncer added. Traefik can then no longer reach CrowdSec. Depending on the plugin's settings, visitors may get errors or go through unchecked.
+- **The port stays the same while CrowdSec runs.** Deployrr keeps its port without asking. If CrowdSec is stopped, the port box counts the old port as taken and suggests the next free one. Typing the old port shows "Port In Use" and takes the suggestion. CrowdSec then moves, and the Firewall Bouncer still points to the old port. To avoid that, start CrowdSec first (`sudo docker start crowdsec`) if it can start, then reinstall.
+- **The Traefik network stays.** If the Traefik Bouncer is set up, the new CrowdSec compose file keeps the `traefik_proxy` network. Deployrr says "Kept the traefik_proxy network (Traefik Bouncer)". The Traefik Bouncer talks to CrowdSec over this network, so a port change doesn't affect it.
+- **The never-ban list is rebuilt.** Addresses you added by hand to `custom-whitelists.yaml` are gone. Add them again.
 
-The registered bouncers stay in CrowdSec's data, so `csbouncers` still lists them. Don't rely on that. After a CrowdSec reinstall:
+After a CrowdSec reinstall, run the checks in [Check it worked](#check-it-worked). If CrowdSec moved to a new port, the Firewall Bouncer can't reach it. Compare the ports and rerun **Firewall Bouncer**, as in [The Firewall Bouncer won't start](#the-firewall-bouncer-wont-start).
+
+:::note[Reinstalled with an older version?]
+Before v6.0.43, a reinstall moved CrowdSec to another port and dropped the `traefik_proxy` network, so both bouncers stopped working without a message. `csbouncers` still listed them. If that happened to you:
 
 1. Open **Security** > **Firewall Bouncer** and let it run. If it asks "Do you want to reinstall it?", say yes.
 2. Open **Security** > **Traefik Bouncer**. Answer **Yes** to the setup box and to the reinstall question. It adds the network back and creates a new key. At **Add to Chain Files?**, choose **Yes**. Chain files that already have the bouncer are skipped.
 3. Run the checks in [Check it worked](#check-it-worked).
+:::
 
 ### Warnings during the Traefik Bouncer install
 
@@ -268,7 +273,7 @@ Most of these don't stop the install, and the step still ends with a success lin
 | "Could not find PLUGINS-PLACEHOLDER-DO-NOT-DELETE in Traefik compose" | The plugin lines in `compose/HOSTNAME/traefik.yml`. Without them, Traefik can't load the CrowdSec plugin. Apps that use a chain with the bouncer may stop working. | Add the plugin lines below. Then run `dcrec traefik`. |
 | "Could not find basic_auth_credentials in Traefik compose, manual addition may be needed" | The bouncer key in the `secrets:` list of the Traefik service. | Add `- crowdsec_bouncer_traefik_key` to that list, in line with the other entries. Then run `dcrec traefik`. |
 | "Could not find networks section in CrowdSec compose" | The `traefik_proxy` network in `compose/HOSTNAME/crowdsec.yml`. This only happens when the file was edited by hand and has no `networks:` section. | Add a `networks:` section to the CrowdSec service, at the same indent as `ports:`, with `- default` and `- traefik_proxy` below it. See the example below the table. Then run `dcrec crowdsec`. |
-| "CrowdSec did not become ready in time" | Nothing was finished. Deployrr stopped. | Check `sudo docker logs crowdsec`, then run **Traefik Bouncer** again. |
+| "CrowdSec did not become ready in time" | Deployrr stopped before it created the middleware file and asked about chain files. Earlier changes, such as the plugin lines, are already in place. | Check `sudo docker logs crowdsec`, then run **Traefik Bouncer** again. |
 | "No chain files found in ..." or "Could not find inner middlewares section in chain-....yml" | The bouncer in your chain files. | See [A chain file lost the bouncer](#a-chain-file-lost-the-bouncer). |
 | "Bouncer may not appear in list yet, this is normal" | Probably nothing. | Run `csbouncers` after a minute. `traefik-bouncer-HOSTNAME` should be listed. |
 
@@ -294,12 +299,14 @@ Back up a file before you edit it. If Traefik doesn't come back, put the backup 
 
 ### A chain file lost the bouncer
 
-The Traefik Bouncer adds itself to the chain files that exist when you install it. These later actions replace a chain file with one that has no bouncer:
+The Traefik Bouncer adds itself to the chain files that exist when you install it. These later actions write a chain file again:
 
 - Running **Proxy** > **Traefik** > **Preparation** again replaces `chain-no-auth.yml` and `chain-basic-auth.yml`.
 - Installing or reinstalling Authelia, Authentik, Google OAuth or TinyAuth writes that login app's chain file.
 
-CrowdSec no longer checks apps that use such a chain, and nothing tells you. To list the chain files that don't have the bouncer:
+Since Deployrr v6.0.43, these actions keep the bouncer while the Traefik Bouncer is installed, if you chose **Yes** at **Add to Chain Files?** or a chain file already has it. Deployrr says "Kept the CrowdSec bouncer in chain-....yml". If it can't add it, it says "Could not add the CrowdSec bouncer to chain-....yml". Then add it by hand as below.
+
+Before v6.0.43, these actions wrote the chain file without the bouncer. CrowdSec no longer checked apps that use such a chain, and nothing told you. If you set up the bouncer on an older version, check your chain files once. To list the chain files that don't have the bouncer:
 
 ```bash
 sudo grep -L middlewares-crowdsec-bouncer DOCKER_FOLDER/appdata/traefik3/rules/HOSTNAME/chain-*.yml
@@ -323,7 +330,7 @@ No output means every chain file has it. To fix the files listed, choose one:
 
   Traefik watches the rules folder and picks up the change by itself. If an app stops loading, put the backup back and [read the Traefik logs](/reverse-proxy/check-traefik-logs/).
 
-Run the grep again after you change a login app or rerun **Preparation**.
+If you run an older version, run the grep again after you change a login app or rerun **Preparation**.
 
 ## Unblock yourself
 
@@ -352,7 +359,7 @@ If CrowdSec bans your own address, work from another network or from the server'
    sudo docker restart crowdsec
    ```
 
-If your home IP changes, the address Deployrr whitelisted at install time no longer matches your connection. You can add the new one by hand as above. Or run **Security** > **CrowdSec** again and answer yes to the reinstall question (step 6 of the install). It rebuilds the file with your current public IP. It also resets your CrowdSec configuration, and your bouncers need to be run again. See [After you reinstall CrowdSec](#after-you-reinstall-crowdsec). Adding the IP by hand is simpler.
+If your home IP changes, the address Deployrr whitelisted at install time no longer matches your connection. You can add the new one by hand as above. Or run **Security** > **CrowdSec** again and answer yes to the reinstall question (step 6 of the install). It rebuilds the file with your current public IP. It also resets your CrowdSec configuration and removes addresses you added to the file by hand, so check your bouncers afterwards. See [After you reinstall CrowdSec](#after-you-reinstall-crowdsec). Adding the IP by hand is simpler.
 
 ## Alias cheat sheet
 
