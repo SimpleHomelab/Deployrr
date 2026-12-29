@@ -39,6 +39,8 @@ sources: []
 
 A new VPS or dedicated server is on the public internet from the first minute. Bots try to log in to it right away. This page walks you through the basic steps to lock it down before you install Deployrr.
 
+In [one test on three fresh Ubuntu servers](https://nocthost.com/blog/new-vps-attacked-first-hour), each logged its first failed root SSH login within about eight minutes of boot. Set your provider firewall before starting the install.
+
 ## Before you start
 
 - A VPS or dedicated server with a supported system. See [Quick start](/getting-started/quick-start/#supported-systems) for the list. The commands below are for Debian and Ubuntu.
